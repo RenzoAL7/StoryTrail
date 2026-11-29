@@ -17,7 +17,8 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
   const [photo, setPhoto] = useState<string>();
   const [error, setError] = useState<string>();
   const [conflict, setConflict] = useState<Chapter>();
-  const restored = useRef(!photoMode && Boolean(state.drafts[nodeId]?.body));
+  const initialBody = useRef(body);
+  const restored = !photoMode && Boolean(initialBody.current) && body === initialBody.current;
 
   // The insertion point is fixed when writing starts, so a publication by someone
   // else is detected as a conflict instead of silently moving this text.
@@ -167,7 +168,7 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
               placeholder={photoMode ? 'Qué se ve y por qué importa aquí' : '¿Qué pasa en este lugar?'}
             />
             <p id="body-help" className="help">
-              <span>{!photoMode && (restored.current ? 'Recuperamos tu borrador.' : body ? 'Borrador guardado en este dispositivo.' : '')}</span>
+              <span>{!photoMode && (restored ? 'Recuperamos tu borrador.' : body ? 'Borrador guardado en este dispositivo.' : '')}</span>
               <span className={length > MAX ? 'over' : ''}>
                 {length} / {MAX}
               </span>

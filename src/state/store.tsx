@@ -4,12 +4,34 @@ import { CONFLICT_AUTHOR, CONFLICT_REPLY, createSeed } from '../data/seed';
 import { forkKey, newQrCode, uid } from '../lib/utils';
 import type { Activity, AppState, Chapter, ChapterKind, Genre, LatLng, StoryNode } from '../types';
 
-const STORAGE_KEY = 'storytrail.v1';
+// Bumped from v1: data saved by older builds had a different shape and blanked the app.
+const STORAGE_KEY = 'storytrail.v2';
+
+const ARRAY_KEYS = ['users', 'stories', 'nodes', 'chapters', 'activity', 'liked', 'conflictDone'] as const;
+const OBJECT_KEYS = ['drafts', 'choices', 'progress'] as const;
+
+/** Accepts saved data only if it has the expected shape; fills missing fields from the seed. */
+function restore(saved: unknown): AppState | null {
+  if (!saved || typeof saved !== 'object') return null;
+  const s = saved as Partial<AppState>;
+  if (!Array.isArray(s.nodes) || s.nodes.length === 0 || !Array.isArray(s.stories) || !Array.isArray(s.chapters)) return null;
+  const seed = createSeed();
+  const merged = { ...seed, ...s } as AppState;
+  for (const key of ARRAY_KEYS) if (!Array.isArray(merged[key])) (merged as unknown as Record<string, unknown>)[key] = seed[key];
+  for (const key of OBJECT_KEYS) {
+    const value = merged[key];
+    if (!value || typeof value !== 'object' || Array.isArray(value)) (merged as unknown as Record<string, unknown>)[key] = seed[key];
+  }
+  if (!merged.users.some((u) => u.id === 'me')) merged.users = seed.users;
+  return merged;
+}
 
 function load(): AppState {
   try {
+    localStorage.removeItem('storytrail.v1');
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw) as AppState;
+    const restored = raw ? restore(JSON.parse(raw)) : null;
+    if (restored) return restored;
   } catch {
     // Storage can be blocked or corrupted; the prototype still runs from the seed.
   }
@@ -111,7 +133,8 @@ function useStoreValue() {
         };
         setState((s) => {
           const drafts = { ...s.drafts };
-          delete drafts[input.nodeId];
+          // A photo does not use the text draft, so publishing one must not discard it.
+          if (input.kind === 'capitulo') delete drafts[input.nodeId];
           return {
             ...s,
             drafts,
@@ -122,6 +145,8 @@ function useStoreValue() {
         if (!offline) {
           const node = stateRef.current.nodes.find((n) => n.id === input.nodeId);
           window.setTimeout(() => {
+            // Skip the notice if the user undid the publication meanwhile.
+            if (!stateRef.current.chapters.some((c) => c.id === created.id)) return;
             addActivity(`Mara Quispe leyó tu aporte en «${node?.place ?? 'este lugar'}».`, `#/n/${input.nodeId}`);
           }, 9000);
         }

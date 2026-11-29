@@ -24,7 +24,7 @@ const stories: Story[] = [
 ];
 
 const nodes: StoryNode[] = [
-  { id: 'n-kennedy', storyId: 's-gato', order: 0, title: 'La primera campanada', place: 'Parque Kennedy', district: 'Miraflores', lat: -12.1219, lng: -77.03, qr: 'ST-KEN1', conflictDemo: true },
+  { id: 'n-kennedy', storyId: 's-gato', order: 0, title: 'La primera campanada', place: 'Parque Kennedy', district: 'Miraflores', lat: -12.1219, lng: -77.03, qr: 'ST-KEN1' },
   { id: 'n-amor', storyId: 's-gato', order: 1, title: 'El mensaje en la banca', place: 'Parque del Amor', district: 'Miraflores', lat: -12.1268, lng: -77.0369, qr: 'ST-AMO2' },
   { id: 'n-banos', storyId: 's-gato', order: 2, title: 'Escalones contados', place: 'Bajada de Baños', district: 'Barranco', lat: -12.1499, lng: -77.0241, qr: 'ST-BAN3' },
   { id: 'n-puente', storyId: 's-gato', order: 3, title: 'Parada abierta', place: 'Puente de los Suspiros', district: 'Barranco', lat: -12.1494, lng: -77.0222, qr: 'ST-PUE4' },

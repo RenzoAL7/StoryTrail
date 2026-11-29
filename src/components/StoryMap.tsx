@@ -54,6 +54,8 @@ interface Props {
   focus?: LatLng[];
   draft?: MapDraft;
   placing: boolean;
+  /** Pixels of map hidden by the bottom sheet on phones, so focused pins stay visible. */
+  bottomInset: number;
   onNodeClick: (id: string) => void;
   onMapClick: (p: LatLng) => void;
   onDraftMove: (p: LatLng) => void;
@@ -61,7 +63,7 @@ interface Props {
 }
 
 export function StoryMap(props: Props) {
-  const { nodes, stories, chapterCount, visited, selectedId, activeStoryId, focus, draft, placing, mapRef } = props;
+  const { nodes, stories, chapterCount, visited, selectedId, activeStoryId, focus, draft, placing, bottomInset, mapRef } = props;
   const el = useRef<HTMLDivElement>(null);
   const layers = useRef<{ routes: L.LayerGroup; pins: L.LayerGroup; draft: L.LayerGroup } | null>(null);
   const latest = useRef(props);
@@ -141,8 +143,12 @@ export function StoryMap(props: Props) {
         zIndexOffset: node.id === selectedId ? 1000 : 0,
       });
       marker.on('click', () => latest.current.onNodeClick(node.id));
+      // Leaflet already turns Enter into a click; Space is added for keyboard users.
       marker.on('keypress', (e: L.LeafletKeyboardEvent) => {
-        if (e.originalEvent.key === 'Enter' || e.originalEvent.key === ' ') latest.current.onNodeClick(node.id);
+        if (e.originalEvent.key === ' ') {
+          e.originalEvent.preventDefault();
+          latest.current.onNodeClick(node.id);
+        }
       });
       marker.addTo(group.pins);
     }
@@ -180,9 +186,8 @@ export function StoryMap(props: Props) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !focus || focus.length === 0) return;
-    const sheet = window.matchMedia('(max-width: 860px)').matches
-      ? (document.querySelector('.side') as HTMLElement | null)?.offsetHeight ?? 0
-      : 0;
+    // The sheet animates to its new size, so use the target inset instead of measuring it.
+    const sheet = window.matchMedia('(max-width: 860px)').matches ? bottomInset : 0;
     map.flyToBounds(L.latLngBounds(focus.map((p) => [p.lat, p.lng] as [number, number])), {
       paddingTopLeft: [40, 90],
       paddingBottomRight: [40, sheet + 40],
@@ -191,7 +196,7 @@ export function StoryMap(props: Props) {
     });
     // focusKey captures the value of `focus`; the array identity changes every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusKey, mapRef]);
+  }, [focusKey, bottomInset, mapRef]);
 
   return <div ref={el} className={placing ? 'map is-placing' : 'map'} role="application" aria-label="Mapa de historias de Lima" />;
 }

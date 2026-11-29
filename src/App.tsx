@@ -120,6 +120,8 @@ export function App() {
   if (creating && !placing && flow.tool !== 'none') defaultSize = 'full';
   if (isEditor || section === 'qr' || section === 'q' || section === 'actividad' || section === 'perfil') defaultSize = 'full';
   const size = sizeOverride ?? defaultSize;
+  // Matches the sheet heights in styles.css (peek 124px, half 58dvh).
+  const bottomInset = size === 'peek' ? 124 : size === 'half' ? Math.round(window.innerHeight * 0.58) : 0;
   const nextSize: Size = size === 'peek' ? 'half' : size === 'half' ? 'full' : 'half';
 
   const unread = state.activity.filter((a) => !a.read).length;
@@ -174,6 +176,7 @@ export function App() {
           focus={focus}
           draft={draft}
           placing={placing}
+          bottomInset={bottomInset}
           onNodeClick={(id) => {
             if (!placing) navigate(`/n/${id}`);
           }}

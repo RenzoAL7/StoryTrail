@@ -84,7 +84,7 @@ export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId
         </div>
       ) : (
         <div className="thread">
-          {!open && <h2 className="scene">{node.title}</h2>}
+          {node.title !== story.title && <h2 className="scene">{node.title}</h2>}
           {thread.map(({ chapter, siblings, index, forkKey }) => {
             const author = state.users.find((u) => u.id === chapter.authorId);
             const liked = state.liked.includes(chapter.id);
@@ -169,7 +169,8 @@ function QrPoster(props: { place: string; story: string; code: string; onClose: 
   const [src, setSrc] = useState('');
 
   useEffect(() => {
-    dialog.current?.showModal();
+    // StrictMode runs effects twice; opening an already open dialog would throw.
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
     const url = `${window.location.origin}${window.location.pathname}#/q/${code}`;
     QRCode.toDataURL(url, { width: 520, margin: 1, errorCorrectionLevel: 'H', color: { dark: '#20282B', light: '#FFFFFF' } }).then(setSrc);
   }, [code]);

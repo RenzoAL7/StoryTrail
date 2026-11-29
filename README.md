@@ -28,17 +28,24 @@ npm run dev
 
 Abre la dirección que muestra la terminal, normalmente <http://localhost:5173/>.
 
-Para generar la versión de producción:
+Para generar la versión de producción (carpeta `dist/`):
 
 ```bash
 npm run build
 ```
 
+## Publicar en una URL (GitHub Pages)
+
+El repositorio incluye `.github/workflows/deploy.yml`. Para activarlo:
+
+1. En GitHub, ve a **Settings → Pages** y en **Source** elige **GitHub Actions**.
+2. Haz push a `main`. Al terminar la acción **Deploy**, el prototipo queda en `https://<usuario>.github.io/StoryTrail/`.
+
 ## Escenarios para pruebas de usabilidad
 
 | Escenario | Cómo reproducirlo |
 | --- | --- |
-| Conflicto entre autores | Abre Parque Kennedy, elige **Continuar aquí** y publica. Otra autora simulada publica primero, una sola vez por sesión. |
+| Flujo central (T1, T3) | Abre Parque Kennedy desde el mapa o la lista, lee el capítulo, elige **Continuar aquí**, escribe al menos 30 caracteres y publica. |
 | Paradas abiertas | Abre Puente de los Suspiros o Parque de la Reserva, marcados con **+**. |
 | Versiones de una historia | Abre Bajada de Baños y cambia entre sus dos versiones. |
 | Fallos de QR | En **Escanear**, usa los botones de simulación: QR correcto, dañado, ajeno o sin señal. |
@@ -67,6 +74,7 @@ src/
 ## Limitaciones
 
 - La cámara QR y el GPS están simulados.
+- El conflicto simulado entre autores está desactivado, porque quedó fuera del alcance de la evaluación. El código sigue disponible: basta con añadir `conflictDemo: true` a un lugar en `src/data/seed.ts`.
 - Las historias y autores son contenido de ejemplo. No son datos de investigación.
 - Las coordenadas son aproximadas y las rutas se dibujan en línea recta entre paradas.
 - Los mapas de OpenStreetMap se usan para pruebas. Un despliegue con tráfico real necesitaría otro proveedor.
