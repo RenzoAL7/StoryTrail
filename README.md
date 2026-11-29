@@ -34,13 +34,6 @@ Para generar la versión de producción (carpeta `dist/`):
 npm run build
 ```
 
-## Publicar en una URL (GitHub Pages)
-
-El repositorio incluye `.github/workflows/deploy.yml`. Para activarlo:
-
-1. En GitHub, ve a **Settings → Pages** y en **Source** elige **GitHub Actions**.
-2. Haz push a `main`. Al terminar la acción **Deploy**, el prototipo queda en `https://<usuario>.github.io/StoryTrail/`.
-
 ## Escenarios para pruebas de usabilidad
 
 | Escenario | Cómo reproducirlo |
