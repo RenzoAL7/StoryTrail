@@ -37,6 +37,16 @@ Para generar la versión de producción (carpeta `dist/`):
 npm run build
 ```
 
+## Despliegue
+
+El prototipo se publica en <https://storytrail.renzoaguilar.dev>, en el clúster K3s de `RenzoAL7/K3s-Cortex`.
+
+1. Un push a `main` que toque el front ejecuta `.github/workflows/deploy.yml`. Construye la imagen `ghcr.io/renzoal7/storytrail` (Nginx con los archivos de `dist/`) solo para ARM64, la prueba y la publica en GHCR.
+2. El job `promote` copia `deploy/k3s` a `apps/storytrail` en K3s-Cortex, fija el digest de la imagen y hace un commit directo en `main`.
+3. Argo CD (Application `storytrail-prod`) aplica ese commit. Para revertir, revierte ese commit en K3s-Cortex.
+
+El job necesita el secreto `CORTEX_REPO_TOKEN` en este repositorio. Cloudflare termina HTTPS (modo SSL **Flexible**) y llega al Ingress `storytrail-dominio` por HTTP.
+
 ## Escenarios para pruebas de usabilidad
 
 | Escenario | Cómo reproducirlo |

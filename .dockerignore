@@ -1,0 +1,8 @@
+# Contexto de la imagen: solo el codigo. Las dependencias se instalan dentro de la imagen.
+.git
+.github
+.claude
+node_modules
+dist
+deploy
+*.local
