@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Check, Footprints, PenLine, QrCode, RotateCcw } from 'lucide-react';
 import { GenreTag, PanelHeading } from '../components/ui';
 import { buildThread, distanceMeters, formatDistance, ME_POSITION } from '../lib/utils';
@@ -60,6 +61,7 @@ export function WalkPanel({ storyId }: { storyId: string }) {
   const current = stops.find((n) => !visited.includes(n.id));
   const lastId = visited[visited.length - 1];
   const last = stops.find((n) => n.id === lastId);
+  const lastMode = state.visitModes[storyId]?.[lastId];
   const lastThread = last ? buildThread(state.chapters, last.id, state.choices) : [];
   const from = last ?? ME_POSITION;
   const done = !current;
@@ -67,7 +69,7 @@ export function WalkPanel({ storyId }: { storyId: string }) {
 
   const arrive = (remote: boolean) => {
     if (!current) return;
-    actions.visit(story.id, current.id);
+    actions.visit(story.id, current.id, remote ? 'remote' : 'arrival');
     if (remote) toast('Leído a distancia. La parada queda marcada en tu ruta.');
   };
 
@@ -93,7 +95,9 @@ export function WalkPanel({ storyId }: { storyId: string }) {
 
       {last && (
         <section className="reading" aria-live="polite">
-          <p className="small muted">Llegaste a {last.place}</p>
+          <p className="small muted">
+            {lastMode === 'arrival' ? 'Llegaste a' : lastMode === 'remote' ? 'Leíste a distancia la parada de' : 'Leíste la parada de'} {last.place}
+          </p>
           {lastThread.length === 0 ? (
             <div className="empty empty--open">
               <p>Nadie ha escrito esta parada todavía.</p>
@@ -104,9 +108,10 @@ export function WalkPanel({ storyId }: { storyId: string }) {
           ) : (
             <>
               {lastThread.map(({ chapter }) => (
-                <p key={chapter.id} className="serif chapter__body">
-                  {chapter.body}
-                </p>
+                <Fragment key={chapter.id}>
+                  {chapter.photo && <img className="chapter__photo" src={chapter.photo} alt={chapter.body || 'Foto del lugar aportada por un autor'} />}
+                  {chapter.body && <p className="serif chapter__body">{chapter.body}</p>}
+                </Fragment>
               ))}
               <a className="link-btn" href={`#/n/${last.id}`}>
                 Ver versiones y autores

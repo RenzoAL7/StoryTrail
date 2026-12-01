@@ -1,4 +1,5 @@
 import type { AppState, Chapter, Story, StoryNode, User } from '../types';
+import { chapterHref } from '../lib/utils';
 
 // All stories and authors below are invented sample content for the prototype.
 // They are not research data and must not be reported as such.
@@ -86,12 +87,13 @@ export function createSeed(): AppState {
     nodes,
     chapters,
     activity: [
-      { id: 'a-1', text: 'Sol Vargas añadió otra versión en «Escalones contados».', href: '#/n/n-banos', createdAt: now - 42 * HOUR, read: false },
+      { id: 'a-1', text: 'Sol Vargas añadió otra versión en «Escalones contados».', href: chapterHref('n-banos', 'c-3b'), createdAt: now - 42 * HOUR, read: false },
       { id: 'a-2', text: '«Lo que guarda el agua» tiene un lugar que espera quien lo escriba.', href: '#/n/n-reserva', createdAt: now - 2 * DAY, read: false },
     ],
     drafts: {},
     choices: {},
     progress: {},
+    visitModes: {},
     liked: [],
     conflictDone: [],
     offline: false,

@@ -1,14 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CONFLICT_AUTHOR, CONFLICT_REPLY, createSeed } from '../data/seed';
-import { forkKey, newQrCode, uid } from '../lib/utils';
-import type { Activity, AppState, Chapter, ChapterKind, Genre, LatLng, ScanSetup, StoryNode } from '../types';
+import { chapterHref, chapterPathChoices, forkKey, newQrCode, uid } from '../lib/utils';
+import type { Activity, AppState, Chapter, ChapterKind, Genre, LatLng, ScanSetup, StoryNode, VisitMode } from '../types';
 
 // Bumped from v1: data saved by older builds had a different shape and blanked the app.
 const STORAGE_KEY = 'storytrail.v2';
 
 const ARRAY_KEYS = ['users', 'stories', 'nodes', 'chapters', 'activity', 'liked', 'conflictDone'] as const;
-const OBJECT_KEYS = ['drafts', 'choices', 'progress'] as const;
+const OBJECT_KEYS = ['drafts', 'choices', 'progress', 'visitModes'] as const;
 
 /** Accepts saved data only if it has the expected shape; fills missing fields from the seed. */
 function restore(saved: unknown): AppState | null {
@@ -23,6 +23,10 @@ function restore(saved: unknown): AppState | null {
     if (!value || typeof value !== 'object' || Array.isArray(value)) (merged as unknown as Record<string, unknown>)[key] = seed[key];
   }
   if (!merged.users.some((u) => u.id === 'me')) merged.users = seed.users;
+  merged.activity = merged.activity.map((item) => {
+    const current = seed.activity.find((example) => example.id === item.id);
+    return current ? { ...item, href: current.href } : item;
+  });
   if (!merged.scan || typeof merged.scan !== 'object' || !['correcto', 'danado', 'ajeno'].includes(merged.scan.outcome)) {
     merged.scan = seed.scan;
   }
@@ -78,7 +82,7 @@ function createNode(storyId: string, order: number, stop: NewStop): StoryNode {
   };
 }
 
-function firstChapter(nodeId: string, body: string): Chapter {
+function firstChapter(nodeId: string, body: string, offline: boolean): Chapter {
   return {
     id: uid('c'),
     nodeId,
@@ -88,20 +92,23 @@ function firstChapter(nodeId: string, body: string): Chapter {
     body,
     createdAt: Date.now(),
     likes: 0,
+    pending: offline || undefined,
   };
 }
 
 function useStoreValue() {
   const [state, setState] = useState<AppState>(load);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [storageAvailable, setStorageAvailable] = useState(true);
   const stateRef = useRef(state);
   stateRef.current = state;
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      setStorageAvailable(true);
     } catch {
-      // Quota exceeded (large photos): keep working in memory.
+      setStorageAvailable(false);
     }
   }, [state]);
 
@@ -139,11 +146,12 @@ function useStoreValue() {
           const drafts = { ...s.drafts };
           // A photo does not use the text draft, so publishing one must not discard it.
           if (input.kind === 'capitulo') delete drafts[input.nodeId];
+          const parentChoices = input.parentId ? chapterPathChoices(s.chapters, input.nodeId, input.parentId) : {};
           return {
             ...s,
             drafts,
             chapters: [...s.chapters, created],
-            choices: { ...s.choices, [forkKey(input.nodeId, input.parentId)]: created.id },
+            choices: { ...s.choices, ...parentChoices, [forkKey(input.nodeId, input.parentId)]: created.id },
           };
         });
         if (!offline) {
@@ -151,7 +159,7 @@ function useStoreValue() {
           window.setTimeout(() => {
             // Skip the notice if the user undid the publication meanwhile.
             if (!stateRef.current.chapters.some((c) => c.id === created.id)) return;
-            addActivity(`Mara Quispe leyó tu aporte en «${node?.place ?? 'este lugar'}».`, `#/n/${input.nodeId}`);
+            addActivity(`Mara Quispe leyó tu aporte en «${node?.place ?? 'este lugar'}».`, chapterHref(input.nodeId, created.id));
           }, 9000);
         }
         return created;
@@ -181,6 +189,13 @@ function useStoreValue() {
       setChoice(key: string, chapterId: string) {
         setState((s) => ({ ...s, choices: { ...s.choices, [key]: chapterId } }));
       },
+      selectChapter(nodeId: string, chapterId: string) {
+        setState((s) => {
+          const choices = chapterPathChoices(s.chapters, nodeId, chapterId);
+          if (Object.entries(choices).every(([key, id]) => s.choices[key] === id)) return s;
+          return { ...s, choices: { ...s.choices, ...choices } };
+        });
+      },
       toggleLike(chapterId: string) {
         setState((s) => {
           const liked = s.liked.includes(chapterId);
@@ -193,10 +208,10 @@ function useStoreValue() {
           };
         });
       },
-      saveDraft(nodeId: string, body: string) {
+      saveDraft(nodeId: string, body: string, parentId: string | null) {
         setState((s) => {
           const drafts = { ...s.drafts };
-          if (body.trim()) drafts[nodeId] = { body, updatedAt: Date.now() };
+          if (body.trim()) drafts[nodeId] = { body, parentId, updatedAt: Date.now() };
           else delete drafts[nodeId];
           return { ...s, drafts };
         });
@@ -204,7 +219,7 @@ function useStoreValue() {
       createStory(input: { title: string; genre: Genre; stops: NewStop[]; firstBody: string }): string {
         const storyId = uid('s');
         const nodes = input.stops.map((stop, order) => createNode(storyId, order, stop));
-        const chapter = firstChapter(nodes[0].id, input.firstBody);
+        const chapter = firstChapter(nodes[0].id, input.firstBody, stateRef.current.offline);
         setState((s) => ({
           ...s,
           stories: [...s.stories, { id: storyId, title: input.title, genre: input.genre, authorId: 'me', readers: 0 }],
@@ -227,7 +242,7 @@ function useStoreValue() {
       addStop(storyId: string, stop: NewStop): string {
         const order = stateRef.current.nodes.filter((n) => n.storyId === storyId).length;
         const node = createNode(storyId, order, stop);
-        const chapter = stop.body ? firstChapter(node.id, stop.body) : null;
+        const chapter = stop.body ? firstChapter(node.id, stop.body, stateRef.current.offline) : null;
         setState((s) => ({
           ...s,
           nodes: [...s.nodes, node],
@@ -242,15 +257,23 @@ function useStoreValue() {
           chapters: s.chapters.filter((c) => c.nodeId !== nodeId),
         }));
       },
-      visit(storyId: string, nodeId: string) {
+      visit(storyId: string, nodeId: string, mode: VisitMode = 'arrival') {
         setState((s) => {
           const visited = s.progress[storyId] ?? [];
           if (visited.includes(nodeId)) return s;
-          return { ...s, progress: { ...s.progress, [storyId]: [...visited, nodeId] } };
+          return {
+            ...s,
+            progress: { ...s.progress, [storyId]: [...visited, nodeId] },
+            visitModes: { ...s.visitModes, [storyId]: { ...s.visitModes[storyId], [nodeId]: mode } },
+          };
         });
       },
       restartRoute(storyId: string) {
-        setState((s) => ({ ...s, progress: { ...s.progress, [storyId]: [] } }));
+        setState((s) => ({
+          ...s,
+          progress: { ...s.progress, [storyId]: [] },
+          visitModes: { ...s.visitModes, [storyId]: {} },
+        }));
       },
       setOffline(offline: boolean) {
         const pending = stateRef.current.chapters.filter((c) => c.pending).length;
@@ -282,7 +305,7 @@ function useStoreValue() {
     };
   }, [toast]);
 
-  return { state, actions, toasts, toast, dismissToast };
+  return { state, actions, toasts, toast, dismissToast, storageAvailable };
 }
 
 type Store = ReturnType<typeof useStoreValue>;

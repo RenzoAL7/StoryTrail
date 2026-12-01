@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { AlertTriangle, ImagePlus, Trash2 } from 'lucide-react';
 import { PanelHeading } from '../components/ui';
 import { buildThread, childrenOf, compressImage, navigate } from '../lib/utils';
@@ -9,11 +9,12 @@ const MIN = 30;
 const MAX = 1200;
 
 export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: boolean }) {
-  const { state, actions, toast } = useStore();
+  const { state, actions, toast, storageAvailable } = useStore();
   const node = state.nodes.find((n) => n.id === nodeId);
   const story = node && state.stories.find((s) => s.id === node.storyId);
+  const draft = photoMode ? undefined : state.drafts[nodeId];
 
-  const [body, setBody] = useState(photoMode ? '' : state.drafts[nodeId]?.body ?? '');
+  const [body, setBody] = useState(draft?.body ?? '');
   const [photo, setPhoto] = useState<string>();
   const [error, setError] = useState<string>();
   const [conflict, setConflict] = useState<Chapter>();
@@ -23,15 +24,12 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
   // The insertion point is fixed when writing starts, so a publication by someone
   // else is detected as a conflict instead of silently moving this text.
   const [parentId, setParentId] = useState<string | null>(() => {
+    if (draft?.parentId === null) return null;
+    const savedParent = state.chapters.find((chapter) => chapter.nodeId === nodeId && chapter.id === draft?.parentId);
+    if (savedParent) return savedParent.id;
     const thread = buildThread(state.chapters, nodeId, state.choices);
-    return thread.length ? thread[thread.length - 1].chapter.id : null;
+    return thread.at(-1)?.chapter.id ?? null;
   });
-
-  useEffect(() => {
-    if (photoMode) return;
-    const handle = window.setTimeout(() => actions.saveDraft(nodeId, body), 500);
-    return () => window.clearTimeout(handle);
-  }, [body, nodeId, photoMode, actions]);
 
   if (!node || !story) {
     return (
@@ -44,6 +42,7 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
   const parent = state.chapters.find((c) => c.id === parentId);
   const parentAuthor = parent && state.users.find((u) => u.id === parent.authorId);
   const length = body.trim().length;
+  const draftStatus = storageAvailable ? 'Borrador guardado en este dispositivo.' : 'Borrador disponible hasta que recargues la página.';
 
   const finish = (publishParent: string | null) => {
     const created = actions.publishChapter({ nodeId, parentId: publishParent, kind: photoMode ? 'foto' : 'capitulo', body: body.trim(), photo });
@@ -55,7 +54,7 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
         // A photo caption is not a text draft: restoring it would overwrite or delete
         // the chapter draft the person may have saved for this place.
         if (photoMode) return toast('Foto retirada.');
-        actions.saveDraft(nodeId, created.body);
+        actions.saveDraft(nodeId, created.body, created.parentId);
         toast('Publicación retirada. Tu texto sigue en borrador.');
       },
     });
@@ -122,6 +121,7 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
               className="btn btn--ghost"
               onClick={() => {
                 setParentId(conflict.id);
+                if (!photoMode) actions.saveDraft(nodeId, body, conflict.id);
                 setConflict(undefined);
               }}
             >
@@ -167,11 +167,15 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
               maxLength={MAX + 100}
               aria-invalid={Boolean(error)}
               aria-describedby="body-help"
-              onChange={(e) => setBody(e.target.value)}
+              onChange={(e) => {
+                const text = e.target.value;
+                setBody(text);
+                if (!photoMode) actions.saveDraft(nodeId, text, parentId);
+              }}
               placeholder={photoMode ? 'Qué se ve y por qué importa aquí' : '¿Qué pasa en este lugar?'}
             />
             <p id="body-help" className="help">
-              <span>{!photoMode && (restored ? 'Recuperamos tu borrador.' : body ? 'Borrador guardado en este dispositivo.' : '')}</span>
+              <span>{!photoMode && length > 0 && (restored ? 'Recuperamos tu borrador.' : draftStatus)}</span>
               <span className={length > MAX ? 'over' : ''}>
                 {length} / {MAX}
               </span>

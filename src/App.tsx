@@ -4,7 +4,7 @@ import { Bell, ChevronDown, ChevronUp, CloudOff, Map as MapIcon, Route, ScanLine
 import { StoryMap } from './components/StoryMap';
 import { FEATURES } from './config';
 import type { MapDraft } from './components/StoryMap';
-import { insideLima, navigate, useHashPath } from './lib/utils';
+import { insideLima, navigate, normalizeSearch, useHashPath } from './lib/utils';
 import { AccountRoutes } from './panels/AccountRoutes';
 import { CreatePanel, MAX_STOPS } from './panels/CreatePanel';
 import type { CreateFlow } from './panels/CreatePanel';
@@ -64,11 +64,11 @@ export function App() {
   const visited = useMemo(() => new Set(Object.values(state.progress).flat()), [state.progress]);
 
   const visibleNodes = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('es');
+    const q = normalizeSearch(query.trim());
     return state.nodes.filter((n) => {
       const story = state.stories.find((s) => s.id === n.storyId);
       if (!story || (genre && story.genre !== genre)) return false;
-      return !q || `${n.place} ${n.district} ${story.title}`.toLocaleLowerCase('es').includes(q);
+      return !q || normalizeSearch(`${n.place} ${n.district} ${story.title}`).includes(q);
     });
   }, [state.nodes, state.stories, query, genre]);
 
@@ -97,6 +97,10 @@ export function App() {
     }
     if (flow.tool === 'pin') setFlow({ ...flow, point: p });
     if (flow.tool === 'route' && !flow.details) {
+      if (flow.points.some((stop) => stop.lat === p.lat && stop.lng === p.lng)) {
+        toast('Ya hay una parada en ese punto. Elige otro lugar.', { tone: 'error' });
+        return;
+      }
       if (flow.points.length >= MAX_STOPS) {
         toast(`Una ruta admite hasta ${MAX_STOPS} paradas.`, { tone: 'error' });
         return;
@@ -121,6 +125,13 @@ export function App() {
     setFlow({ tool: 'none' });
   };
 
+  const resetSessionView = () => {
+    setMode(false);
+    setQuery('');
+    setGenre(null);
+    setSizeOverride(null);
+  };
+
   let defaultSize: Size = 'half';
   if (onHome && !writing) defaultSize = 'peek';
   if (creating && flow.tool === 'none') defaultSize = 'half';
@@ -137,14 +148,14 @@ export function App() {
 
   let panel;
   if (section === 'n' && nodeId && isEditor) panel = <EditorPanel key={path} nodeId={nodeId} photoMode={FEATURES.photos && parts[3] === 'foto'} />;
-  else if (section === 'n' && nodeId) panel = <NodePanel id={nodeId} onAddPlace={startAddPlace} />;
+  else if (section === 'n' && nodeId) panel = <NodePanel id={nodeId} chapterId={parts[2] === 'aporte' ? parts[3] : undefined} onAddPlace={startAddPlace} />;
   else if (section === 'rutas' && FEATURES.routes) panel = <RoutesPanel />;
   else if (section === 'recorrer' && walkStory) panel = <WalkPanel storyId={walkStory} />;
   else if (section === 'qr' && parts[1] === 'ruta' && FEATURES.routes) panel = <QrPanel key={path} initialCode={parts[2]} fromRoute={parts[2]} />;
   else if (section === 'qr') panel = <QrPanel key={path} />;
   else if (section === 'q') panel = <QrPanel key={path} initialCode={parts[1]} />;
   else if (section === 'actividad' || section === 'perfil') panel = <AccountRoutes section={section} />;
-  else if (section === 'moderador') panel = <ModeratorPanel />;
+  else if (section === 'moderador') panel = <ModeratorPanel onReset={resetSessionView} />;
   else if (creating) panel = <CreatePanel flow={flow} setFlow={setFlow} addPoint={addPoint} center={center} />;
   else panel = <ExplorePanel nodes={visibleNodes} query={query} genre={genre} onQuery={setQuery} onGenre={setGenre} />;
 

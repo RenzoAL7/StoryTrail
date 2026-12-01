@@ -12,6 +12,25 @@ export function forkKey(nodeId: string, parentId: string | null): string {
   return `${nodeId}:${parentId ?? 'root'}`;
 }
 
+export function chapterHref(nodeId: string, chapterId: string): string {
+  return `#/n/${nodeId}/aporte/${chapterId}`;
+}
+
+/** Selects every ancestor needed to display a specific contribution. */
+export function chapterPathChoices(chapters: Chapter[], nodeId: string, chapterId: string): Record<string, string> {
+  const choices: Record<string, string> = {};
+  let currentId: string | null = chapterId;
+  while (currentId !== null) {
+    const chapter = chapters.find((c) => c.id === currentId && c.nodeId === nodeId);
+    if (!chapter) return {};
+    const key = forkKey(nodeId, chapter.parentId);
+    if (Object.hasOwn(choices, key)) return {};
+    choices[key] = chapter.id;
+    currentId = chapter.parentId;
+  }
+  return choices;
+}
+
 export function childrenOf(chapters: Chapter[], nodeId: string, parentId: string | null): Chapter[] {
   return chapters
     .filter((c) => c.nodeId === nodeId && c.parentId === parentId)
@@ -78,6 +97,11 @@ export function qrUrl(code: string): string {
 export function normalizeQr(input: string): string {
   const clean = input.toUpperCase().replace(/[^A-Z0-9]/g, '');
   return clean.startsWith('ST') ? `ST-${clean.slice(2)}` : clean;
+}
+
+/** In Spanish, accents on vowels can be omitted in a search. Ñ is its own letter. */
+export function normalizeSearch(input: string): string {
+  return input.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0301\u0308]/g, '').normalize('NFC');
 }
 
 /** Placeholder title of a stop nobody has written yet; never shown as a scene heading. */

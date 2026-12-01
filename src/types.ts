@@ -1,5 +1,6 @@
 export type Genre = 'ficcion' | 'leyenda' | 'recuerdo';
 export type ChapterKind = 'capitulo' | 'foto';
+export type VisitMode = 'arrival' | 'remote';
 
 export interface LatLng {
   lat: number;
@@ -56,6 +57,7 @@ export interface Activity {
 export interface Draft {
   body: string;
   updatedAt: number;
+  parentId?: string | null;
 }
 
 export interface AppState {
@@ -69,6 +71,8 @@ export interface AppState {
   choices: Record<string, string>;
   /** Visited node ids per story. */
   progress: Record<string, string[]>;
+  /** How each stop was read, keyed by story id and node id. Older visits may have no mode. */
+  visitModes: Record<string, Record<string, VisitMode>>;
   liked: string[];
   conflictDone: string[];
   offline: boolean;

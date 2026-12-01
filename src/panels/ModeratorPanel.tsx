@@ -13,7 +13,7 @@ const OUTCOMES: { value: ScanOutcome; label: string; help: string }[] = [
  * Hidden screen for whoever runs a usability session (open it with #/moderador).
  * Keeps the test controls out of the participant's view.
  */
-export function ModeratorPanel() {
+export function ModeratorPanel({ onReset }: { onReset: () => void }) {
   const { state, actions, toast } = useStore();
   const { scan } = state;
   const scanNode = state.nodes.find((n) => n.id === scan.nodeId) ?? state.nodes[0];
@@ -78,6 +78,7 @@ export function ModeratorPanel() {
         className="btn btn--ghost btn--wide"
         onClick={() => {
           actions.reset();
+          onReset();
           navigate('/');
           toast('Datos de ejemplo restaurados.');
         }}

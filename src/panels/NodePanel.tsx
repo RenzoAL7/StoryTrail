@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Camera, ChevronLeft, ChevronRight, CloudOff, Footprints, Heart, MapPinPlus, PenLine, QrCode } from 'lucide-react';
 import { Avatar, GenreTag, PanelHeading } from '../components/ui';
@@ -6,11 +6,22 @@ import { FEATURES } from '../config';
 import { OPEN_STOP_TITLE, buildThread, navigate, qrUrl, timeAgo } from '../lib/utils';
 import { useStore } from '../state/store';
 
-export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId: string) => void }) {
+export function NodePanel({ id, chapterId, onAddPlace }: { id: string; chapterId?: string; onAddPlace: (storyId: string) => void }) {
   const { state, actions } = useStore();
   const [poster, setPoster] = useState(false);
+  const linkedChapter = useRef<HTMLElement>(null);
   const node = state.nodes.find((n) => n.id === id);
   const story = node && state.stories.find((s) => s.id === node.storyId);
+  const thread = buildThread(state.chapters, id, state.choices);
+  const showsLinkedChapter = thread.some(({ chapter }) => chapter.id === chapterId);
+
+  useLayoutEffect(() => {
+    if (chapterId) actions.selectChapter(id, chapterId);
+  }, [actions, chapterId, id]);
+
+  useEffect(() => {
+    if (showsLinkedChapter) linkedChapter.current?.scrollIntoView({ block: 'nearest' });
+  }, [chapterId, showsLinkedChapter]);
 
   if (!node || !story) {
     return (
@@ -21,7 +32,6 @@ export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId
     );
   }
 
-  const thread = buildThread(state.chapters, node.id, state.choices);
   const stops = state.nodes.filter((n) => n.storyId === story.id).sort((a, b) => a.order - b.order);
   const position = stops.findIndex((n) => n.id === node.id);
   const prev = stops[position - 1];
@@ -95,7 +105,7 @@ export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId
             const author = state.users.find((u) => u.id === chapter.authorId);
             const liked = state.liked.includes(chapter.id);
             return (
-              <article key={chapter.id} className="chapter">
+              <article key={chapter.id} className="chapter" ref={chapter.id === chapterId ? linkedChapter : undefined}>
                 {siblings.length > 1 && (
                   <div className="versions">
                     <span>

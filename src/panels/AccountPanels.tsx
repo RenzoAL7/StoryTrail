@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PanelHeading } from '../components/ui';
 import { FEATURES } from '../config';
-import { timeAgo } from '../lib/utils';
+import { chapterHref, timeAgo } from '../lib/utils';
 import { useStore } from '../state/store';
 
 export function ActivityPanel() {
@@ -89,7 +89,7 @@ export function ProfilePanel() {
           <ul className="list">
             {mine.map((c) => (
               <li key={c.id}>
-                <a className="row" href={`#/n/${c.nodeId}`}>
+                <a className="row" href={chapterHref(c.nodeId, c.id)}>
                   <span className="row__main">
                     <strong>{nodeOf(c.nodeId)?.place}</strong>
                     <span className="serif clamp">{c.body || 'Foto'}</span>

@@ -11,6 +11,7 @@ type Result =
   | { kind: 'reading' }
   | { kind: 'damaged' }
   | { kind: 'unknown'; code: string }
+  | { kind: 'wrong-stop'; node: StoryNode }
   | { kind: 'found'; node: StoryNode };
 
 /** A link that is not from StoryTrail, used by the "QR ajeno" simulation. */
@@ -29,6 +30,7 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
   const timer = useRef<number | undefined>(undefined);
   const [shown, setShown] = useState<SimulatedQr>();
   const [qrSrc, setQrSrc] = useState('');
+  const routeStop = fromRoute ? state.nodes.find((n) => n.qr === fromRoute) : undefined;
 
   useEffect(() => {
     if (!shown) {
@@ -47,7 +49,9 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
   const resolve = (raw: string) => {
     const normalized = normalizeQr(raw);
     const node = state.nodes.find((n) => n.qr === normalized);
-    setResult(node ? { kind: 'found', node } : { kind: 'unknown', code: raw.trim() });
+    if (!node) setResult({ kind: 'unknown', code: raw.trim() });
+    else if (fromRoute && node.id !== routeStop?.id) setResult({ kind: 'wrong-stop', node });
+    else setResult({ kind: 'found', node });
   };
 
   const simulate = (next: () => void) => {
@@ -65,7 +69,7 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
 
   const open = (node: StoryNode) => {
     actions.visit(node.storyId, node.id);
-    navigate(fromRoute ? `/recorrer/${node.storyId}` : `/n/${node.id}`);
+    navigate(routeStop ? `/recorrer/${routeStop.storyId}` : `/n/${node.id}`);
   };
 
   const nearby = [...state.nodes].sort((a, b) => distanceMeters(ME_POSITION, a) - distanceMeters(ME_POSITION, b)).slice(0, 3);
@@ -88,7 +92,7 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
 
   return (
     <div className="panel">
-      <PanelHeading title="Escanear un lugar" back={fromRoute ? `#/recorrer/${state.nodes.find((n) => n.qr === fromRoute)?.storyId ?? ''}` : undefined}>
+      <PanelHeading title="Escanear un lugar" back={routeStop ? `#/recorrer/${routeStop.storyId}` : fromRoute ? '#/rutas' : undefined}>
         <p className="muted">Apunta al cartel de StoryTrail</p>
       </PanelHeading>
 
@@ -139,6 +143,19 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
           <button className="link-btn" onClick={() => toast('Gracias. Avisamos que este cartel necesita cambio.')}>
             Reportar cartel dañado
           </button>
+        </section>
+      )}
+
+      {result.kind === 'wrong-stop' && (
+        <section className="result result--bad" role="alert">
+          <h2>
+            <TriangleAlert size={18} aria-hidden="true" /> Este código corresponde a otra parada
+          </h2>
+          <p>
+            El código es de {result.node.place}. {routeStop
+              ? `Escanea o escribe el código de ${routeStop.place} para confirmar tu llegada.`
+              : 'Vuelve a Rutas y elige la parada que quieres confirmar.'}
+          </p>
         </section>
       )}
 

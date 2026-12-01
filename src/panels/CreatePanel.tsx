@@ -12,6 +12,8 @@ export type CreateFlow =
   | { tool: 'route'; points: LatLng[]; details: boolean };
 
 const MIN_BODY = 30;
+const OFFLINE_SUBMIT = 'Guardar para enviar luego';
+const OFFLINE_SAVED = 'Guardado. Se publicará cuando vuelva la señal.';
 export const MAX_STOPS = 8;
 
 interface Props {
@@ -110,13 +112,16 @@ function PinFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<Cr
       const id = actions.addStop(extend.id, { ...stop, body: body.trim() });
       setFlow({ tool: 'none' });
       navigate(`/n/${id}`);
-      toast('Nueva parada añadida a la ruta.', { actionLabel: 'Deshacer', action: () => { actions.removeNode(id); navigate('/'); } });
+      toast(state.offline ? OFFLINE_SAVED : 'Nueva parada añadida a la ruta.', {
+        actionLabel: 'Deshacer',
+        action: () => { actions.removeNode(id); navigate('/'); },
+      });
       return;
     }
     const id = actions.createStory({ title: title.trim(), genre, stops: [stop], firstBody: body.trim() });
     setFlow({ tool: 'none' });
     navigate(`/n/${id}`);
-    toast('Tu historia ya está en el mapa.');
+    toast(state.offline ? OFFLINE_SAVED : 'Tu historia ya está en el mapa.');
   };
 
   return (
@@ -156,7 +161,7 @@ function PinFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<Cr
         )}
         <div className="actions-row">
           <button type="submit" className="btn btn--primary">
-            Publicar en el mapa
+            {state.offline ? OFFLINE_SUBMIT : 'Publicar en el mapa'}
           </button>
           <button type="button" className="btn btn--ghost" onClick={cancel}>
             Cancelar
@@ -168,12 +173,13 @@ function PinFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<Cr
 }
 
 function RouteFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<CreateFlow, { tool: 'route' }> }) {
-  const { actions, toast } = useStore();
+  const { state, actions, toast } = useStore();
   const [title, setTitle] = useState('');
   const [genre, setGenre] = useState<Genre>('ficcion');
   const [places, setPlaces] = useState<string[]>([]);
   const [body, setBody] = useState('');
   const [error, setError] = useState<string>();
+  const [triedToFinish, setTriedToFinish] = useState(false);
   const { points } = flow;
 
   if (!flow.details) {
@@ -202,7 +208,8 @@ function RouteFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<
           <button
             className="btn btn--primary"
             onClick={() => {
-              if (remaining > 0) return setError(`Una ruta necesita al menos 2 paradas. Falta ${remaining}.`);
+              if (remaining > 0) return setTriedToFinish(true);
+              setTriedToFinish(false);
               setError(undefined);
               setFlow({ ...flow, details: true });
             }}
@@ -213,9 +220,9 @@ function RouteFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<
             Cancelar
           </button>
         </div>
-        {error && (
+        {triedToFinish && remaining > 0 && (
           <p className="error" role="alert">
-            {error}
+            Una ruta necesita al menos 2 paradas. {remaining === 1 ? 'Falta 1.' : `Faltan ${remaining}.`}
           </p>
         )}
       </div>
@@ -235,7 +242,7 @@ function RouteFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<
     const id = actions.createStory({ title: title.trim(), genre, stops, firstBody: body.trim() });
     setFlow({ tool: 'none' });
     navigate(`/n/${id}`);
-    toast(`Ruta publicada. ${stops.length - 1} paradas esperan autores.`);
+    toast(state.offline ? OFFLINE_SAVED : `Ruta publicada. ${stops.length - 1} paradas esperan autores.`);
   };
 
   return (
@@ -282,7 +289,7 @@ function RouteFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<
         )}
         <div className="actions-row">
           <button type="submit" className="btn btn--primary">
-            Publicar ruta
+            {state.offline ? OFFLINE_SUBMIT : 'Publicar ruta'}
           </button>
           <button type="button" className="btn btn--ghost" onClick={() => setFlow({ ...flow, details: false })}>
             Volver al mapa
