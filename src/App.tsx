@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type L from 'leaflet';
 import { Bell, ChevronDown, ChevronUp, CloudOff, Map as MapIcon, Route, ScanLine, UserRound, X } from 'lucide-react';
 import { StoryMap } from './components/StoryMap';
+import { FEATURES } from './config';
 import type { MapDraft } from './components/StoryMap';
 import { insideLima, navigate, useHashPath } from './lib/utils';
 import { AccountRoutes } from './panels/AccountRoutes';
@@ -19,11 +20,11 @@ type Size = 'peek' | 'half' | 'full';
 
 const NAV = [
   { href: '#/', label: 'Mapa', icon: MapIcon, match: (s: string) => s === '' || s === 'n' },
-  { href: '#/rutas', label: 'Rutas', icon: Route, match: (s: string) => s === 'rutas' || s === 'recorrer' },
+  { href: '#/rutas', label: 'Rutas', icon: Route, match: (s: string) => s === 'rutas' || s === 'recorrer', hidden: !FEATURES.routes },
   { href: '#/qr', label: 'Escanear', icon: ScanLine, match: (s: string) => s === 'qr' || s === 'q' },
   { href: '#/actividad', label: 'Actividad', icon: Bell, match: (s: string) => s === 'actividad' },
   { href: '#/perfil', label: 'Tú', icon: UserRound, match: (s: string) => s === 'perfil' },
-];
+].filter((item) => !item.hidden);
 
 export function App() {
   const { state, toasts, toast, dismissToast } = useStore();
@@ -40,9 +41,15 @@ export function App() {
 
   useEffect(() => setSizeOverride(null), [path, writing, flow.tool]);
 
+  // Old links to hidden route screens (bookmarks, activity, saved drafts) land on the map.
+  const hiddenRoute = !FEATURES.routes && (section === 'rutas' || section === 'recorrer' || (section === 'qr' && parts[1] === 'ruta'));
+  useEffect(() => {
+    if (hiddenRoute) window.location.replace('#/');
+  }, [hiddenRoute]);
+
   const nodeId = section === 'n' ? parts[1] : undefined;
   const isEditor = section === 'n' && parts[2] === 'escribir';
-  const walkStory = section === 'recorrer' ? parts[1] : undefined;
+  const walkStory = section === 'recorrer' && FEATURES.routes ? parts[1] : undefined;
   const onHome = section === '';
   const creating = onHome && writing;
   const placing = creating && ((flow.tool === 'pin' && !flow.point) || (flow.tool === 'route' && !flow.details));
@@ -128,11 +135,11 @@ export function App() {
   const rolePill = creating || isEditor ? 'Escribiendo' : 'Leyendo';
 
   let panel;
-  if (section === 'n' && nodeId && isEditor) panel = <EditorPanel key={path} nodeId={nodeId} photoMode={parts[3] === 'foto'} />;
+  if (section === 'n' && nodeId && isEditor) panel = <EditorPanel key={path} nodeId={nodeId} photoMode={FEATURES.photos && parts[3] === 'foto'} />;
   else if (section === 'n' && nodeId) panel = <NodePanel id={nodeId} onAddPlace={startAddPlace} />;
-  else if (section === 'rutas') panel = <RoutesPanel />;
+  else if (section === 'rutas' && FEATURES.routes) panel = <RoutesPanel />;
   else if (section === 'recorrer' && walkStory) panel = <WalkPanel storyId={walkStory} />;
-  else if (section === 'qr' && parts[1] === 'ruta') panel = <QrPanel key={path} initialCode={parts[2]} fromRoute={parts[2]} />;
+  else if (section === 'qr' && parts[1] === 'ruta' && FEATURES.routes) panel = <QrPanel key={path} initialCode={parts[2]} fromRoute={parts[2]} />;
   else if (section === 'qr') panel = <QrPanel key={path} />;
   else if (section === 'q') panel = <QrPanel key={path} initialCode={parts[1]} />;
   else if (section === 'actividad' || section === 'perfil') panel = <AccountRoutes section={section} />;

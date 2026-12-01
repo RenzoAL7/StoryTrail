@@ -75,6 +75,9 @@ export function normalizeQr(input: string): string {
   return clean.startsWith('ST') ? `ST-${clean.slice(2)}` : clean;
 }
 
+/** Placeholder title of a stop nobody has written yet; never shown as a scene heading. */
+export const OPEN_STOP_TITLE = 'Parada abierta';
+
 export const GENRES: Record<Genre, { label: string }> = {
   ficcion: { label: 'Ficción' },
   leyenda: { label: 'Leyenda urbana' },

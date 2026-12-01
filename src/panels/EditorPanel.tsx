@@ -52,6 +52,9 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
       actionLabel: 'Deshacer',
       action: () => {
         actions.removeChapter(created.id);
+        // A photo caption is not a text draft: restoring it would overwrite or delete
+        // the chapter draft the person may have saved for this place.
+        if (photoMode) return toast('Foto retirada.');
         actions.saveDraft(nodeId, created.body);
         toast('Publicación retirada. Tu texto sigue en borrador.');
       },

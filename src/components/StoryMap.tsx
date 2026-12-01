@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { FEATURES } from '../config';
 import { LIMA_BOUNDS, ME_POSITION } from '../lib/utils';
 import type { Genre, LatLng, Story, StoryNode } from '../types';
 
@@ -113,7 +114,7 @@ export function StoryMap(props: Props) {
     group.routes.clearLayers();
     group.pins.clearLayers();
 
-    for (const story of stories) {
+    for (const story of FEATURES.routes ? stories : []) {
       const stops = nodes.filter((n) => n.storyId === story.id).sort((a, b) => a.order - b.order);
       if (stops.length < 2) continue;
       const active = story.id === activeStoryId;
@@ -143,9 +144,10 @@ export function StoryMap(props: Props) {
         zIndexOffset: node.id === selectedId ? 1000 : 0,
       });
       marker.on('click', () => latest.current.onNodeClick(node.id));
-      // Leaflet already turns Enter into a click; Space is added for keyboard users.
+      // Leaflet makes markers focusable (role="button") but does not activate them
+      // from the keyboard, so both Enter and Space are handled here.
       marker.on('keypress', (e: L.LeafletKeyboardEvent) => {
-        if (e.originalEvent.key === ' ') {
+        if (e.originalEvent.key === 'Enter' || e.originalEvent.key === ' ') {
           e.originalEvent.preventDefault();
           latest.current.onNodeClick(node.id);
         }

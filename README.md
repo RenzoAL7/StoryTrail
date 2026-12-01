@@ -2,17 +2,20 @@
 
 Prototipo front-end de una plataforma de historias colaborativas ancladas a lugares reales de Lima. Es parte del proyecto final del curso Interacción Humano-Computador (Proyecto C: Plataforma de Narración Colaborativa y Espacial), Grupo 1.
 
-Abres el mapa, eliges un lugar, lees lo que ocurrió allí y aportas un capítulo, una foto o una nueva parada. Las historias pueden continuar de un lugar a otro y formar rutas narrativas.
+Abres el mapa o escaneas el QR de un lugar, lees lo que ocurrió allí y aportas una continuación, incluso cuando el QR falla o no hay señal. Ese es el alcance de esta primera versión; las rutas entre lugares y los aportes con foto quedan como trabajo futuro (ver [Funciones ocultas](#funciones-ocultas)).
 
 > Este repositorio contiene solo el front. No hay backend ni cuentas: los datos son simulados y se guardan en el navegador.
 
 ## Funcionalidades
 
 - **Mapa como interfaz principal:** modos Leer y Crear sobre el mismo mapa, buscador, filtros y lista alternativa al mapa.
-- **Lectura y colaboración:** capítulos, fotos, versiones, atribución y borradores guardados automáticamente.
-- **Creación espacial:** anclar nodos y dibujar rutas, con paradas abiertas para autores nuevos.
-- **Recorrido de rutas:** progreso por paradas, llegada simulada y opción de leer sin ir al lugar.
+- **Lectura y colaboración:** capítulos, versiones, atribución y borradores guardados automáticamente.
+- **Creación espacial:** anclar una historia en un punto del mapa y escribir en paradas abiertas (+).
 - **QR con tolerancia a fallos:** código correcto, dañado o ajeno, ingreso manual, modo sin señal y cartel imprimible.
+
+### Funciones ocultas
+
+El código de las rutas narrativas (pestaña Rutas, recorrido, dibujar rutas, añadir paradas y líneas entre lugares) y de los aportes con foto sigue en el repositorio, pero está oculto porque quedó fuera del alcance de la evaluación. Para mostrarlo de nuevo, cambia a `true` el interruptor correspondiente en `src/config.ts`.
 
 ## Cómo ejecutarlo
 
@@ -60,7 +63,8 @@ src/
 ├── lib/          Versiones, distancias y navegación
 ├── panels/       Pantallas de la aplicación
 ├── state/        Estado y persistencia en el navegador
-├── App.tsx       Composición general y rutas
+├── App.tsx       Composición general y navegación
+├── config.ts     Interruptores de funciones ocultas
 └── styles.css    Sistema visual
 ```
 
@@ -69,7 +73,7 @@ src/
 - La cámara QR y el GPS están simulados.
 - El conflicto simulado entre autores está desactivado, porque quedó fuera del alcance de la evaluación. El código sigue disponible: basta con añadir `conflictDemo: true` a un lugar en `src/data/seed.ts`.
 - Las historias y autores son contenido de ejemplo. No son datos de investigación.
-- Las coordenadas son aproximadas y las rutas se dibujan en línea recta entre paradas.
+- Las coordenadas son aproximadas.
 - Los mapas de OpenStreetMap se usan para pruebas. Un despliegue con tráfico real necesitaría otro proveedor.
 
 ## Uso de IA generativa

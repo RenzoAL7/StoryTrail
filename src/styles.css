@@ -55,7 +55,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 .nav {
   position: absolute; inset: auto 0 0 0; height: var(--nav-h); z-index: 1200;
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   background: var(--surface); border-top: 1px solid var(--line);
 }
 .nav__item {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { PanelHeading } from '../components/ui';
+import { FEATURES } from '../config';
 import { navigate, timeAgo } from '../lib/utils';
 import { useStore } from '../state/store';
 
@@ -14,7 +15,7 @@ export function ActivityPanel() {
   return (
     <div className="panel">
       <PanelHeading title="Actividad">
-        <p className="muted">Lo que pasa en tus historias y rutas</p>
+        <p className="muted">{FEATURES.routes ? 'Lo que pasa en tus historias y rutas' : 'Lo que pasa en tus historias'}</p>
       </PanelHeading>
       {state.activity.length === 0 ? (
         <div className="empty">
@@ -55,7 +56,7 @@ export function ProfilePanel() {
           <dd>{mine.length}</dd>
         </div>
         <div>
-          <dt>Paradas leídas</dt>
+          <dt>{FEATURES.routes ? 'Paradas leídas' : 'Lugares visitados'}</dt>
           <dd>{walked}</dd>
         </div>
         <div>

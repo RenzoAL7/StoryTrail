@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Crosshair, MapPin, Route, Undo2 } from 'lucide-react';
 import { GenrePicker, PanelHeading } from '../components/ui';
-import { distanceMeters, navigate } from '../lib/utils';
+import { FEATURES } from '../config';
+import { OPEN_STOP_TITLE, distanceMeters, navigate } from '../lib/utils';
 import { useStore } from '../state/store';
 import type { Genre, LatLng } from '../types';
 
@@ -37,13 +38,15 @@ export function CreatePanel({ flow, setFlow, addPoint, center }: Props) {
             <small>Una escena en un punto del mapa</small>
           </span>
         </button>
-        <button className="tool" onClick={() => setFlow({ tool: 'route', points: [], details: false })}>
-          <Route size={22} aria-hidden="true" />
-          <span>
-            <strong>Dibujar ruta</strong>
-            <small>Una historia que avanza por varios lugares</small>
-          </span>
-        </button>
+        {FEATURES.routes && (
+          <button className="tool" onClick={() => setFlow({ tool: 'route', points: [], details: false })}>
+            <Route size={22} aria-hidden="true" />
+            <span>
+              <strong>Dibujar ruta</strong>
+              <small>Una historia que avanza por varios lugares</small>
+            </span>
+          </button>
+        )}
       </div>
       {open.length > 0 && (
         <>
@@ -226,7 +229,8 @@ function RouteFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<
     const stops = points.map((p, i) => ({
       ...p,
       place: places[i]?.trim() || `Parada ${i + 1}`,
-      title: i === 0 ? 'Inicio' : 'Parada abierta',
+      // The first stop opens the story, so it carries the story title (no extra heading).
+      title: i === 0 ? title.trim() : OPEN_STOP_TITLE,
     }));
     const id = actions.createStory({ title: title.trim(), genre, stops, firstBody: body.trim() });
     setFlow({ tool: 'none' });

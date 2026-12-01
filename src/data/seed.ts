@@ -87,7 +87,7 @@ export function createSeed(): AppState {
     chapters,
     activity: [
       { id: 'a-1', text: 'Sol Vargas añadió otra versión en «Escalones contados».', href: '#/n/n-banos', createdAt: now - 42 * HOUR, read: false },
-      { id: 'a-2', text: 'La ruta «Lo que guarda el agua» busca quien escriba su segunda parada.', href: '#/n/n-reserva', createdAt: now - 2 * DAY, read: false },
+      { id: 'a-2', text: '«Lo que guarda el agua» tiene un lugar que espera quien lo escriba.', href: '#/n/n-reserva', createdAt: now - 2 * DAY, read: false },
     ],
     drafts: {},
     choices: {},

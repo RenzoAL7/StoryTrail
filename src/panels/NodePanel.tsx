@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Camera, ChevronLeft, ChevronRight, CloudOff, Footprints, Heart, MapPinPlus, PenLine, QrCode } from 'lucide-react';
 import { Avatar, GenreTag, PanelHeading } from '../components/ui';
-import { buildThread, navigate, timeAgo } from '../lib/utils';
+import { FEATURES } from '../config';
+import { OPEN_STOP_TITLE, buildThread, navigate, timeAgo } from '../lib/utils';
 import { useStore } from '../state/store';
 
 export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId: string) => void }) {
@@ -25,8 +26,10 @@ export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId
   const position = stops.findIndex((n) => n.id === node.id);
   const prev = stops[position - 1];
   const next = stops[position + 1];
+  // Without routes the other stops are not visible, so only this place's authors are counted.
+  const counted = FEATURES.routes ? stops : [node];
   const authors = new Set(
-    state.chapters.filter((c) => stops.some((s) => s.id === c.nodeId)).map((c) => c.authorId),
+    state.chapters.filter((c) => counted.some((s) => s.id === c.nodeId)).map((c) => c.authorId),
   );
   const open = thread.length === 0;
 
@@ -42,11 +45,12 @@ export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId
       <div className="meta-row">
         <GenreTag genre={story.genre} />
         <span className="muted small">
-          {authors.size === 1 ? '1 autor' : `${authors.size} autores`} · {story.readers} recorridos
+          {authors.size === 1 ? '1 autor' : `${authors.size} autores`}
+          {FEATURES.routes && ` · ${story.readers} recorridos`}
         </span>
       </div>
 
-      {stops.length > 1 && (
+      {FEATURES.routes && stops.length > 1 && (
         <nav className="stops" aria-label="Paradas de la ruta">
           {prev ? (
             <a className="icon-btn" href={`#/n/${prev.id}`} aria-label={`Parada anterior: ${prev.place}`}>
@@ -77,14 +81,16 @@ export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId
 
       {open ? (
         <div className="empty empty--open">
-          <h2>Esta parada espera su historia</h2>
+          <h2>Este lugar espera su historia</h2>
           <p>
-            La ruta llega hasta aquí y nadie la ha escrito. Puedes empezar leyendo la parada anterior o escribir directamente.
+            {FEATURES.routes
+              ? 'La ruta llega hasta aquí y nadie la ha escrito. Puedes empezar leyendo la parada anterior o escribir directamente.'
+              : `Forma parte de «${story.title}», pero nadie ha escrito todavía lo que pasa aquí. Puedes ser la primera persona.`}
           </p>
         </div>
       ) : (
         <div className="thread">
-          {node.title !== story.title && <h2 className="scene">{node.title}</h2>}
+          {node.title !== story.title && node.title !== OPEN_STOP_TITLE && <h2 className="scene">{node.title}</h2>}
           {thread.map(({ chapter, siblings, index, forkKey }) => {
             const author = state.users.find((u) => u.id === chapter.authorId);
             const liked = state.liked.includes(chapter.id);
@@ -146,12 +152,16 @@ export function NodePanel({ id, onAddPlace }: { id: string; onAddPlace: (storyId
         <button className="btn btn--primary" onClick={() => navigate(`/n/${node.id}/escribir`)}>
           <PenLine size={18} aria-hidden="true" /> {open ? 'Escribir esta parada' : 'Continuar aquí'}
         </button>
-        <button className="btn btn--ghost" onClick={() => navigate(`/n/${node.id}/escribir/foto`)}>
-          <Camera size={18} aria-hidden="true" /> Foto
-        </button>
-        <button className="btn btn--ghost" onClick={() => onAddPlace(story.id)}>
-          <MapPinPlus size={18} aria-hidden="true" /> Otro lugar
-        </button>
+        {FEATURES.photos && (
+          <button className="btn btn--ghost" onClick={() => navigate(`/n/${node.id}/escribir/foto`)}>
+            <Camera size={18} aria-hidden="true" /> Foto
+          </button>
+        )}
+        {FEATURES.routes && (
+          <button className="btn btn--ghost" onClick={() => onAddPlace(story.id)}>
+            <MapPinPlus size={18} aria-hidden="true" /> Otro lugar
+          </button>
+        )}
       </div>
 
       <button className="link-btn" onClick={() => setPoster(true)}>
