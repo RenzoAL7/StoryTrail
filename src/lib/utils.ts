@@ -69,6 +69,11 @@ export function newQrCode(): string {
   return `ST-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 }
 
+/** Address a printed StoryTrail QR points to; scanning it opens that place. */
+export function qrUrl(code: string): string {
+  return `${window.location.origin}${window.location.pathname}#/q/${code}`;
+}
+
 /** Accepts lowercase, spaces and a missing hyphen so typed codes are forgiven. */
 export function normalizeQr(input: string): string {
   const clean = input.toUpperCase().replace(/[^A-Z0-9]/g, '');

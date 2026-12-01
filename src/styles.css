@@ -290,11 +290,27 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 /* QR */
 .viewfinder {
-  position: relative; display: grid; place-items: center; height: 150px; flex: none;
+  position: relative; display: grid; place-items: center; height: 170px; flex: none;
   background: #1f2a2b; color: #fff; border-radius: var(--radius); overflow: hidden;
 }
-.viewfinder__frame { position: absolute; width: 104px; height: 104px; border: 3px solid rgb(255 255 255 / 80%); border-radius: 14px; }
+.viewfinder__frame {
+  position: relative; display: grid; place-items: center; width: 132px; height: 132px;
+  border: 3px solid rgb(255 255 255 / 80%); border-radius: 14px;
+}
 .viewfinder.is-reading svg { animation: pulse 0.7s ease-in-out infinite alternate; }
+/* Simulated poster seen by the camera: slightly tilted, like a real sign */
+.viewfinder__qr { position: relative; display: block; width: 104px; rotate: -4deg; box-shadow: 0 4px 14px rgb(0 0 0 / 45%); }
+.viewfinder__qr img { display: block; width: 100%; border-radius: 3px; }
+.viewfinder__qr.is-damaged img { filter: blur(1.6px) contrast(0.75); }
+.viewfinder__qr.is-damaged::after {
+  content: ''; position: absolute; right: -3px; bottom: -3px; width: 58%; height: 52%; background: #1f2a2b;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%, 14% 80%, 30% 66%, 44% 58%, 56% 36%, 74% 26%, 86% 8%);
+}
+.viewfinder.is-reading .viewfinder__frame::after {
+  content: ''; position: absolute; left: 6px; right: 6px; top: 8%; height: 2px; background: #6fd6bf;
+  box-shadow: 0 0 8px #6fd6bf; animation: sweep 0.7s ease-in-out infinite alternate;
+}
+@keyframes sweep { to { top: 90%; } }
 .viewfinder.is-found .viewfinder__frame { border-color: #6fd6bf; }
 .viewfinder.is-damaged .viewfinder__frame, .viewfinder.is-unknown .viewfinder__frame { border-color: #f4a6a0; }
 @keyframes pulse { to { opacity: 0.25; } }

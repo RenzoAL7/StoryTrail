@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import QRCode from 'qrcode';
 import { CheckCircle2, CloudOff, FlaskConical, ScanLine, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { PanelHeading } from '../components/ui';
-import { ME_POSITION, distanceMeters, formatDistance, navigate, normalizeQr } from '../lib/utils';
+import { ME_POSITION, distanceMeters, formatDistance, navigate, normalizeQr, qrUrl } from '../lib/utils';
 import { useStore } from '../state/store';
 import type { StoryNode } from '../types';
 
@@ -12,11 +13,36 @@ type Result =
   | { kind: 'unknown'; code: string }
   | { kind: 'found'; node: StoryNode };
 
+/** A link that is not from StoryTrail, used by the "QR ajeno" simulation. */
+const ALIEN_QR = 'http://promo-gratis.example';
+
+/** QR drawn in the simulated camera so participants see what is being scanned. */
+interface SimulatedQr {
+  text: string;
+  damaged?: boolean;
+}
+
 export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; fromRoute?: string }) {
   const { state, actions, toast } = useStore();
   const [result, setResult] = useState<Result>({ kind: 'idle' });
   const [code, setCode] = useState('');
   const timer = useRef<number | undefined>(undefined);
+  const [shown, setShown] = useState<SimulatedQr>();
+  const [qrSrc, setQrSrc] = useState('');
+
+  useEffect(() => {
+    if (!shown) {
+      setQrSrc('');
+      return;
+    }
+    let cancelled = false;
+    QRCode.toDataURL(shown.text, { width: 240, margin: 1, color: { dark: '#20282B', light: '#FFFFFF' } }).then((src) => {
+      if (!cancelled) setQrSrc(src);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [shown]);
 
   const resolve = (raw: string) => {
     const normalized = normalizeQr(raw);
@@ -52,8 +78,15 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
       </PanelHeading>
 
       <div className={`viewfinder is-${result.kind}`} aria-hidden="true">
-        <span className="viewfinder__frame" />
-        <ScanLine size={36} />
+        <span className="viewfinder__frame">
+          {qrSrc ? (
+            <span className={shown?.damaged ? 'viewfinder__qr is-damaged' : 'viewfinder__qr'}>
+              <img src={qrSrc} alt="" />
+            </span>
+          ) : (
+            <ScanLine size={36} />
+          )}
+        </span>
       </div>
       <p className="sr-only" aria-live="polite">
         {result.kind === 'reading' ? 'Leyendo código' : ''}
@@ -116,7 +149,9 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
         className="code-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (code.trim()) simulate(() => resolve(code));
+          if (!code.trim()) return;
+          setShown(undefined);
+          simulate(() => resolve(code));
         }}
       >
         <label htmlFor="qr-code">¿No escanea? Escribe el código</label>
@@ -134,13 +169,31 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
         </summary>
         <p className="small muted">La cámara está simulada para que todas las personas prueben las mismas situaciones.</p>
         <div className="chips">
-          <button className="chip" onClick={() => simulate(() => resolve(expected))}>
+          <button
+            className="chip"
+            onClick={() => {
+              setShown({ text: qrUrl(expected) });
+              simulate(() => resolve(expected));
+            }}
+          >
             QR correcto
           </button>
-          <button className="chip" onClick={() => simulate(() => setResult({ kind: 'damaged' }))}>
+          <button
+            className="chip"
+            onClick={() => {
+              setShown({ text: qrUrl(expected), damaged: true });
+              simulate(() => setResult({ kind: 'damaged' }));
+            }}
+          >
             QR dañado
           </button>
-          <button className="chip" onClick={() => simulate(() => resolve('http://promo-gratis.example'))}>
+          <button
+            className="chip"
+            onClick={() => {
+              setShown({ text: ALIEN_QR });
+              simulate(() => resolve(ALIEN_QR));
+            }}
+          >
             QR ajeno
           </button>
           <button className={state.offline ? 'chip is-on' : 'chip'} aria-pressed={state.offline} onClick={() => actions.setOffline(!state.offline)}>
