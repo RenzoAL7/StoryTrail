@@ -29,7 +29,8 @@ export function ExplorePanel({ nodes, query, genre, onQuery, onGenre }: Props) {
         </div>
       </header>
 
-      {!state.tipDismissed && (
+      {/* Off by default so usability tests can measure whether the markers make sense on their own (RQ2). */}
+      {state.hints && !state.tipDismissed && (
         <div className="tip">
           <p>Toca un marcador para leer lo que pasó en ese lugar. El signo + indica una parada que espera autor.</p>
           <button className="icon-btn" onClick={actions.dismissTip} aria-label="Cerrar sugerencia">

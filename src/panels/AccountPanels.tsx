@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PanelHeading } from '../components/ui';
 import { FEATURES } from '../config';
-import { navigate, timeAgo } from '../lib/utils';
+import { timeAgo } from '../lib/utils';
 import { useStore } from '../state/store';
 
 export function ActivityPanel() {
@@ -41,7 +41,7 @@ export function ActivityPanel() {
 }
 
 export function ProfilePanel() {
-  const { state, actions, toast } = useStore();
+  const { state } = useStore();
   const mine = state.chapters.filter((c) => c.authorId === 'me');
   const drafts = Object.entries(state.drafts);
   const walked = Object.values(state.progress).reduce((sum, list) => sum + list.length, 0);
@@ -101,21 +101,6 @@ export function ProfilePanel() {
         </>
       )}
 
-      <h2 className="section-title">Prototipo</h2>
-      <label className="switch">
-        <input type="checkbox" checked={state.offline} onChange={(e) => actions.setOffline(e.target.checked)} />
-        Simular que no hay señal
-      </label>
-      <button
-        className="btn btn--ghost btn--wide"
-        onClick={() => {
-          actions.reset();
-          navigate('/');
-          toast('Datos de ejemplo restaurados.');
-        }}
-      >
-        Reiniciar para otra sesión de prueba
-      </button>
       <p className="muted small">Todo se guarda solo en este navegador. No hay servidor ni cuentas.</p>
     </div>
   );

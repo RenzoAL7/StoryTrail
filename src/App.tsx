@@ -10,6 +10,7 @@ import { CreatePanel, MAX_STOPS } from './panels/CreatePanel';
 import type { CreateFlow } from './panels/CreatePanel';
 import { EditorPanel } from './panels/EditorPanel';
 import { ExplorePanel } from './panels/ExplorePanel';
+import { ModeratorPanel } from './panels/ModeratorPanel';
 import { NodePanel } from './panels/NodePanel';
 import { QrPanel } from './panels/QrPanel';
 import { RoutesPanel, WalkPanel } from './panels/RoutesPanels';
@@ -125,7 +126,7 @@ export function App() {
   if (creating && flow.tool === 'none') defaultSize = 'half';
   if (placing) defaultSize = 'peek';
   if (creating && !placing && flow.tool !== 'none') defaultSize = 'full';
-  if (isEditor || section === 'qr' || section === 'q' || section === 'actividad' || section === 'perfil') defaultSize = 'full';
+  if (isEditor || section === 'qr' || section === 'q' || section === 'actividad' || section === 'perfil' || section === 'moderador') defaultSize = 'full';
   const size = sizeOverride ?? defaultSize;
   // Matches the sheet heights in styles.css (peek 124px, half 58dvh).
   const bottomInset = size === 'peek' ? 124 : size === 'half' ? Math.round(window.innerHeight * 0.58) : 0;
@@ -143,6 +144,7 @@ export function App() {
   else if (section === 'qr') panel = <QrPanel key={path} />;
   else if (section === 'q') panel = <QrPanel key={path} initialCode={parts[1]} />;
   else if (section === 'actividad' || section === 'perfil') panel = <AccountRoutes section={section} />;
+  else if (section === 'moderador') panel = <ModeratorPanel />;
   else if (creating) panel = <CreatePanel flow={flow} setFlow={setFlow} addPoint={addPoint} center={center} />;
   else panel = <ExplorePanel nodes={visibleNodes} query={query} genre={genre} onQuery={setQuery} onGenre={setGenre} />;
 

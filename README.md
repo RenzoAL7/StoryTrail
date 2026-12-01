@@ -54,11 +54,18 @@ El job necesita el secreto `CORTEX_REPO_TOKEN` en este repositorio. Cloudflare t
 | Flujo central (T1, T3) | Abre Parque Kennedy desde el mapa o la lista, lee el capítulo, elige **Continuar aquí**, escribe al menos 30 caracteres y publica. |
 | Paradas abiertas | Abre Puente de los Suspiros o Parque de la Reserva, marcados con **+**. |
 | Versiones de una historia | Abre Bajada de Baños y cambia entre sus dos versiones. |
-| Fallos de QR | En **Escanear**, usa los botones de simulación: QR correcto, dañado, ajeno o sin señal. |
+| Fallos de QR | En `#/moderador`, elige QR correcto (y el lugar), dañado o ajeno. Luego el participante toca **Escanear cartel** en **Escanear**. |
 | Código manual | En **Escanear**, escribe un código como `ST-KEN1`, `ST-AMO2` o `ST-OLI5`. |
-| Sin señal | Actívalo en **Escanear** o en **Tú**. Lo que publiques queda pendiente hasta desactivarlo. |
+| Sin señal | Actívalo en `#/moderador`. Lo que se publique queda pendiente hasta desactivarlo. |
 
-Entre participantes, ve a **Tú** y usa **Reiniciar para otra sesión de prueba**.
+### Pantalla del moderador
+
+Los controles de prueba no aparecen en la app que ve el participante. Quien dirige la sesión abre `https://storytrail.renzoaguilar.dev/#/moderador` (o `#/moderador` en local), que no está en la barra de navegación. Desde ahí:
+
+- Prepara el próximo escaneo simulado.
+- Activa o desactiva la falta de señal.
+- Muestra u oculta la sugerencia del mapa que explica el signo **+**. Viene oculta para medir si los marcadores se entienden sin ayuda (RQ2).
+- Reinicia los datos entre participantes. Se conservan el escaneo y la sugerencia elegidos.
 
 ## Tecnologías
 

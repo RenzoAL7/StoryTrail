@@ -96,6 +96,8 @@ export function createSeed(): AppState {
     conflictDone: [],
     offline: false,
     tipDismissed: false,
+    scan: { outcome: 'correcto', nodeId: 'n-kennedy' },
+    hints: false,
   };
 }
 

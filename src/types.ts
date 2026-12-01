@@ -73,4 +73,16 @@ export interface AppState {
   conflictDone: string[];
   offline: boolean;
   tipDismissed: boolean;
+  /** Moderator setting: what the simulated camera reads on the next scan. */
+  scan: ScanSetup;
+  /** Moderator setting: show the map tip that explains the markers (off so it does not bias RQ2). */
+  hints: boolean;
+}
+
+export type ScanOutcome = 'correcto' | 'danado' | 'ajeno';
+
+export interface ScanSetup {
+  outcome: ScanOutcome;
+  /** Place whose sign is scanned (ignored for a foreign QR). */
+  nodeId: string;
 }

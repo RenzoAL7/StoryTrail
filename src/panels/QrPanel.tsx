@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { CheckCircle2, CloudOff, FlaskConical, ScanLine, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { CheckCircle2, CloudOff, ScanLine, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { PanelHeading } from '../components/ui';
 import { ME_POSITION, distanceMeters, formatDistance, navigate, normalizeQr, qrUrl } from '../lib/utils';
 import { useStore } from '../state/store';
@@ -69,7 +69,22 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
   };
 
   const nearby = [...state.nodes].sort((a, b) => distanceMeters(ME_POSITION, a) - distanceMeters(ME_POSITION, b)).slice(0, 3);
-  const expected = initialCode ?? state.nodes[0]?.qr ?? 'ST-KEN1';
+
+  /** Simulated camera: reads whatever the moderator set up in #/moderador. */
+  const scan = () => {
+    // On a route walk the camera reads the stop being confirmed.
+    const sign = fromRoute ?? (state.nodes.find((n) => n.id === state.scan.nodeId) ?? state.nodes[0])?.qr ?? 'ST-KEN1';
+    if (state.scan.outcome === 'ajeno') {
+      setShown({ text: ALIEN_QR });
+      simulate(() => resolve(ALIEN_QR));
+    } else if (state.scan.outcome === 'danado') {
+      setShown({ text: qrUrl(sign), damaged: true });
+      simulate(() => setResult({ kind: 'damaged' }));
+    } else {
+      setShown({ text: qrUrl(sign) });
+      simulate(() => resolve(sign));
+    }
+  };
 
   return (
     <div className="panel">
@@ -88,6 +103,9 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
           )}
         </span>
       </div>
+      <button className="btn btn--primary btn--wide scan-btn" onClick={scan} disabled={result.kind === 'reading'}>
+        <ScanLine size={18} aria-hidden="true" /> {result.kind === 'idle' ? 'Escanear cartel' : 'Volver a escanear'}
+      </button>
       <p className="sr-only" aria-live="polite">
         {result.kind === 'reading' ? 'Leyendo código' : ''}
       </p>
@@ -163,51 +181,6 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
         </div>
       </form>
 
-      <details className="test-panel" open>
-        <summary>
-          <FlaskConical size={15} aria-hidden="true" /> Simular escaneo para pruebas
-        </summary>
-        <p className="small muted">La cámara está simulada para que todas las personas prueben las mismas situaciones.</p>
-        <div className="chips">
-          <button
-            className="chip"
-            onClick={() => {
-              setShown({ text: qrUrl(expected) });
-              simulate(() => resolve(expected));
-            }}
-          >
-            QR correcto
-          </button>
-          <button
-            className="chip"
-            onClick={() => {
-              setShown({ text: qrUrl(expected), damaged: true });
-              simulate(() => setResult({ kind: 'damaged' }));
-            }}
-          >
-            QR dañado
-          </button>
-          <button
-            className="chip"
-            onClick={() => {
-              setShown({ text: ALIEN_QR });
-              simulate(() => resolve(ALIEN_QR));
-            }}
-          >
-            QR ajeno
-          </button>
-        </div>
-        {/* A setting that stays on until turned off, unlike the one-shot scans above. */}
-        <label className="switch switch--test">
-          <input type="checkbox" checked={state.offline} onChange={(e) => actions.setOffline(e.target.checked)} />
-          <span>
-            Simular que no hay señal
-            <small className={state.offline ? 'switch__state is-on' : 'switch__state'}>
-              {state.offline ? 'Activado: sigue así hasta que lo desactives' : 'Desactivado'}
-            </small>
-          </span>
-        </label>
-      </details>
     </div>
   );
 }

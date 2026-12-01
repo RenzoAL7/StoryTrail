@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { ReactNode } from 'react';
 import { CONFLICT_AUTHOR, CONFLICT_REPLY, createSeed } from '../data/seed';
 import { forkKey, newQrCode, uid } from '../lib/utils';
-import type { Activity, AppState, Chapter, ChapterKind, Genre, LatLng, StoryNode } from '../types';
+import type { Activity, AppState, Chapter, ChapterKind, Genre, LatLng, ScanSetup, StoryNode } from '../types';
 
 // Bumped from v1: data saved by older builds had a different shape and blanked the app.
 const STORAGE_KEY = 'storytrail.v2';
@@ -23,6 +23,10 @@ function restore(saved: unknown): AppState | null {
     if (!value || typeof value !== 'object' || Array.isArray(value)) (merged as unknown as Record<string, unknown>)[key] = seed[key];
   }
   if (!merged.users.some((u) => u.id === 'me')) merged.users = seed.users;
+  if (!merged.scan || typeof merged.scan !== 'object' || !['correcto', 'danado', 'ajeno'].includes(merged.scan.outcome)) {
+    merged.scan = seed.scan;
+  }
+  merged.hints = merged.hints === true;
   return merged;
 }
 
@@ -265,8 +269,15 @@ function useStoreValue() {
       dismissTip() {
         setState((s) => ({ ...s, tipDismissed: true }));
       },
+      setScan(scan: ScanSetup) {
+        setState((s) => ({ ...s, scan }));
+      },
+      setHints(hints: boolean) {
+        setState((s) => ({ ...s, hints, tipDismissed: false }));
+      },
       reset() {
-        setState(createSeed());
+        // Participant data goes back to the seed; the moderator's setup stays.
+        setState((s) => ({ ...createSeed(), scan: s.scan, hints: s.hints }));
       },
     };
   }, [toast]);

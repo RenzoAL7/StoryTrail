@@ -244,11 +244,11 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .field { display: flex; flex-direction: column; gap: 5px; border: 0; padding: 0; margin: 0; }
 .field label, .field legend, .code-form label { padding: 0; font-size: 0.9rem; font-weight: 600; }
 .field legend { margin-bottom: 6px; }
-.field input:not(.sr-only), .field textarea, .code-form input {
+.field input:not(.sr-only), .field textarea, .field select, .code-form input {
   width: 100%; min-height: 46px; padding: 10px 12px; resize: vertical;
   background: var(--surface); border: 1.5px solid var(--line); border-radius: 11px;
 }
-.field input:focus, .field textarea:focus, .code-form input:focus { outline: 2px solid var(--ink); outline-offset: 0; border-color: var(--ink); }
+.field input:focus, .field textarea:focus, .field select:focus, .code-form input:focus { outline: 2px solid var(--ink); outline-offset: 0; border-color: var(--ink); }
 .field textarea[aria-invalid='true'] { border-color: var(--error); }
 .help { display: flex; justify-content: space-between; gap: 12px; font-size: 0.8rem; color: var(--muted); }
 .over { color: var(--error); font-weight: 700; }
@@ -325,6 +325,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .code-form__row { display: flex; gap: 8px; }
 .code-form input { flex: 1; min-width: 0; text-transform: uppercase; }
 .code-form input::placeholder { text-transform: none; }
+.scan-btn { margin-top: 2px; }
 .test-panel { padding: 10px 12px; background: var(--sunk); border-radius: 11px; }
 .test-panel summary { min-height: 30px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
 .test-panel summary svg { vertical-align: -2px; margin-right: 3px; }
