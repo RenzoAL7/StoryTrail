@@ -196,10 +196,17 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
           >
             QR ajeno
           </button>
-          <button className={state.offline ? 'chip is-on' : 'chip'} aria-pressed={state.offline} onClick={() => actions.setOffline(!state.offline)}>
-            Sin señal
-          </button>
         </div>
+        {/* A setting that stays on until turned off, unlike the one-shot scans above. */}
+        <label className="switch switch--test">
+          <input type="checkbox" checked={state.offline} onChange={(e) => actions.setOffline(e.target.checked)} />
+          <span>
+            Simular que no hay señal
+            <small className={state.offline ? 'switch__state is-on' : 'switch__state'}>
+              {state.offline ? 'Activado: sigue así hasta que lo desactives' : 'Desactivado'}
+            </small>
+          </span>
+        </label>
       </details>
     </div>
   );

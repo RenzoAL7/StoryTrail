@@ -336,7 +336,11 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .stats dt { font-size: 0.76rem; color: var(--muted); }
 .stats dd { font-family: var(--serif); font-size: 1.7rem; line-height: 1.1; }
 .switch { display: flex; align-items: center; gap: 9px; min-height: 40px; cursor: pointer; }
-.switch input { width: 20px; height: 20px; accent-color: var(--accent); }
+.switch input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
+.switch span { display: flex; flex-direction: column; }
+.switch--test { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.92rem; font-weight: 600; }
+.switch__state { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.switch__state.is-on { color: var(--accent); font-weight: 700; }
 
 /* QR poster */
 .poster { width: min(380px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: 16px; text-align: center; background: var(--surface); color: var(--ink); }
