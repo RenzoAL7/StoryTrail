@@ -18,6 +18,7 @@ import { useStore } from './state/store';
 import type { Genre, LatLng } from './types';
 
 type Size = 'peek' | 'half' | 'full';
+const MOBILE_LAYOUT = '(max-width: 860px)';
 
 const NAV = [
   { href: '#/', label: 'Mapa', icon: MapIcon, match: (s: string) => s === '' || s === 'n' },
@@ -38,9 +39,16 @@ export function App() {
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState<Genre | null>(null);
   const [sizeOverride, setSizeOverride] = useState<Size | null>(null);
+  const [mobileLayout, setMobileLayout] = useState(() => window.matchMedia(MOBILE_LAYOUT).matches);
   const mapRef = useRef<L.Map | null>(null);
 
-  useEffect(() => setSizeOverride(null), [path, writing, flow.tool]);
+  useEffect(() => {
+    const layout = window.matchMedia(MOBILE_LAYOUT);
+    const update = () => setMobileLayout(layout.matches);
+    layout.addEventListener('change', update);
+    update();
+    return () => layout.removeEventListener('change', update);
+  }, []);
 
   // Old links to hidden route screens (bookmarks, activity, saved drafts) land on the map.
   const hiddenRoute = !FEATURES.routes && (section === 'rutas' || section === 'recorrer' || (section === 'qr' && parts[1] === 'ruta'));
@@ -53,7 +61,21 @@ export function App() {
   const walkStory = section === 'recorrer' && FEATURES.routes ? parts[1] : undefined;
   const onHome = section === '';
   const creating = onHome && writing;
-  const placing = creating && ((flow.tool === 'pin' && !flow.point) || (flow.tool === 'route' && !flow.details));
+  const pinPoint = creating && flow.tool === 'pin' ? flow.point : undefined;
+  const routePoints = creating && flow.tool === 'route' ? flow.points : undefined;
+  const adjustingPin = Boolean(pinPoint && flow.tool === 'pin' && flow.adjusting);
+  const placing = creating && ((flow.tool === 'pin' && (!pinPoint || adjustingPin)) || (flow.tool === 'route' && !flow.details));
+
+  useEffect(() => setSizeOverride(null), [path, writing, flow.tool, placing]);
+
+  useEffect(() => {
+    if (!mobileLayout || !adjustingPin || !pinPoint) return;
+    mapRef.current?.panInside([pinPoint.lat, pinPoint.lng], {
+      paddingTopLeft: [24, 112],
+      paddingBottomRight: [24, 148],
+      animate: false,
+    });
+  }, [mobileLayout, adjustingPin, pinPoint]);
 
   const chapterCount = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -84,11 +106,10 @@ export function App() {
   }, [selected, walkStory, state.nodes, state.progress]);
 
   const draft = useMemo<MapDraft | undefined>(() => {
-    if (!creating) return undefined;
-    if (flow.tool === 'pin' && flow.point) return { points: [flow.point], draggable: true };
-    if (flow.tool === 'route') return { points: flow.points, draggable: false };
+    if (pinPoint) return { points: [pinPoint], draggable: !mobileLayout || adjustingPin };
+    if (routePoints) return { points: routePoints, draggable: false };
     return undefined;
-  }, [creating, flow]);
+  }, [pinPoint, routePoints, mobileLayout, adjustingPin]);
 
   const addPoint = (p: LatLng) => {
     if (!insideLima(p)) {
@@ -120,13 +141,9 @@ export function App() {
     navigate('/');
   };
 
-  const setMode = (next: boolean) => {
-    setWriting(next);
-    setFlow({ tool: 'none' });
-  };
-
   const resetSessionView = () => {
-    setMode(false);
+    setWriting(false);
+    setFlow({ tool: 'none' });
     setQuery('');
     setGenre(null);
     setSizeOverride(null);
@@ -138,10 +155,10 @@ export function App() {
   if (placing) defaultSize = 'peek';
   if (creating && !placing && flow.tool !== 'none') defaultSize = 'full';
   if (isEditor || section === 'qr' || section === 'q' || section === 'actividad' || section === 'perfil' || section === 'moderador') defaultSize = 'full';
-  const size = sizeOverride ?? defaultSize;
+  const mobilePinAdjustment = mobileLayout && adjustingPin;
+  const size = mobilePinAdjustment ? 'peek' : sizeOverride ?? defaultSize;
   // Matches the sheet heights in styles.css (peek 124px, half 58dvh).
   const bottomInset = size === 'peek' ? 124 : size === 'half' ? Math.round(window.innerHeight * 0.58) : 0;
-  const nextSize: Size = size === 'peek' ? 'half' : size === 'half' ? 'full' : 'half';
 
   const unread = state.activity.filter((a) => !a.read).length;
   const rolePill = creating || isEditor ? 'Escribiendo' : 'Leyendo';
@@ -184,7 +201,7 @@ export function App() {
         })}
       </nav>
 
-      <main className="map-wrap">
+      <main className="map-wrap" data-panel-size={size} inert={mobileLayout && size === 'full'}>
         <StoryMap
           mapRef={mapRef}
           nodes={onHome && !writing ? visibleNodes : state.nodes}
@@ -211,20 +228,22 @@ export function App() {
         <div className="map-top">
           {onHome && (
             <div className="segmented" role="group" aria-label="Modo del mapa">
-              <button className={!writing ? 'is-on' : ''} aria-pressed={!writing} onClick={() => setMode(false)}>
+              <button className={!writing ? 'is-on' : ''} aria-pressed={!writing} onClick={() => setWriting(false)}>
                 Leer
               </button>
-              <button className={writing ? 'is-on' : ''} aria-pressed={writing} onClick={() => setMode(true)}>
+              <button className={writing ? 'is-on' : ''} aria-pressed={writing} onClick={() => setWriting(true)}>
                 Crear
               </button>
             </div>
           )}
           {placing && (
             <p className="map-hint" role="status">
-              {flow.tool === 'pin' ? 'Toca dónde ocurre la escena' : 'Toca cada parada en orden'}
-              <button aria-label="Cancelar" onClick={() => setFlow({ tool: 'none' })}>
-                <X size={16} aria-hidden="true" />
-              </button>
+              {adjustingPin ? 'Arrastra el marcador o toca otra ubicación' : flow.tool === 'pin' ? 'Toca dónde ocurre la escena' : 'Toca cada parada en orden'}
+              {!adjustingPin && (
+                <button aria-label="Cancelar" onClick={() => setFlow({ tool: 'none' })}>
+                  <X size={16} aria-hidden="true" />
+                </button>
+              )}
             </p>
           )}
           {state.offline && (
@@ -236,14 +255,27 @@ export function App() {
       </main>
 
       <aside className="side" data-size={size}>
-        <button
-          className="handle"
-          aria-label={nextSize === 'full' || nextSize === 'half' && size === 'peek' ? 'Expandir panel' : 'Reducir panel'}
-          onClick={() => setSizeOverride(nextSize)}
-        >
-          <span className="handle__bar" aria-hidden="true" />
-          {size === 'full' ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
-        </button>
+        {!mobilePinAdjustment && (
+          <div className="sheet-controls" role="group" aria-label="Tamaño del panel">
+            <button
+              className="handle"
+              aria-label="Reducir panel"
+              aria-disabled={size === 'peek'}
+              onClick={() => { if (size !== 'peek') setSizeOverride(size === 'full' ? 'half' : 'peek'); }}
+            >
+              <ChevronDown size={18} aria-hidden="true" />
+            </button>
+            <span className="handle__bar" aria-hidden="true" />
+            <button
+              className="handle"
+              aria-label="Expandir panel"
+              aria-disabled={size === 'full'}
+              onClick={() => { if (size !== 'full') setSizeOverride(size === 'peek' ? 'half' : 'full'); }}
+            >
+              <ChevronUp size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <div className="side__scroll">{panel}</div>
       </aside>
 

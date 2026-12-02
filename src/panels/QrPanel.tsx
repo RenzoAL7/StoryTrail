@@ -8,6 +8,7 @@ import type { StoryNode } from '../types';
 
 type Result =
   | { kind: 'idle' }
+  | { kind: 'missing-code' }
   | { kind: 'reading' }
   | { kind: 'damaged' }
   | { kind: 'unknown'; code: string }
@@ -28,6 +29,8 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
   const [result, setResult] = useState<Result>({ kind: 'idle' });
   const [code, setCode] = useState('');
   const timer = useRef<number | undefined>(undefined);
+  const codeInput = useRef<HTMLInputElement>(null);
+  const foundHeading = useRef<HTMLHeadingElement>(null);
   const [shown, setShown] = useState<SimulatedQr>();
   const [qrSrc, setQrSrc] = useState('');
   const routeStop = fromRoute ? state.nodes.find((n) => n.qr === fromRoute) : undefined;
@@ -67,6 +70,10 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialCode]);
 
+  useEffect(() => {
+    if (result.kind === 'found') foundHeading.current?.focus();
+  }, [result]);
+
   const open = (node: StoryNode) => {
     actions.visit(node.storyId, node.id);
     navigate(routeStop ? `/recorrer/${routeStop.storyId}` : `/n/${node.id}`);
@@ -76,6 +83,7 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
 
   /** Simulated camera: reads whatever the moderator set up in #/moderador. */
   const scan = () => {
+    setCode('');
     // On a route walk the camera reads the stop being confirmed.
     const sign = fromRoute ?? (state.nodes.find((n) => n.id === state.scan.nodeId) ?? state.nodes[0])?.qr ?? 'ST-KEN1';
     if (state.scan.outcome === 'ajeno') {
@@ -108,15 +116,57 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
         </span>
       </div>
       <button className="btn btn--primary btn--wide scan-btn" onClick={scan} disabled={result.kind === 'reading'}>
-        <ScanLine size={18} aria-hidden="true" /> {result.kind === 'idle' ? 'Escanear cartel' : 'Volver a escanear'}
+        <ScanLine size={18} aria-hidden="true" /> {result.kind === 'idle' || result.kind === 'missing-code' ? 'Escanear cartel' : 'Volver a escanear'}
       </button>
-      <p className="sr-only" aria-live="polite">
-        {result.kind === 'reading' ? 'Leyendo código' : ''}
+      <p className="sr-only" role="status">
+        {result.kind === 'reading' ? 'Leyendo código' : result.kind === 'found' ? `Código encontrado. ${result.node.place}.` : ''}
       </p>
+
+      <form
+        className="code-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const submittedCode = code.trim();
+          setShown(undefined);
+          if (!submittedCode) {
+            window.clearTimeout(timer.current);
+            setResult({ kind: 'missing-code' });
+            codeInput.current?.focus();
+            return;
+          }
+          simulate(() => resolve(submittedCode));
+        }}
+      >
+        <label htmlFor="qr-code">¿No escanea? Escribe el código</label>
+        <div className="code-form__row">
+          <input
+            id="qr-code"
+            ref={codeInput}
+            value={code}
+            onChange={(e) => {
+              window.clearTimeout(timer.current);
+              setCode(e.target.value);
+              setShown(undefined);
+              setResult({ kind: 'idle' });
+            }}
+            placeholder="ST-KEN1"
+            autoCapitalize="characters"
+            autoComplete="off"
+            aria-invalid={result.kind === 'missing-code' || undefined}
+            aria-describedby={result.kind === 'missing-code' ? 'qr-code-error' : undefined}
+          />
+          <button className="btn btn--primary" type="submit">
+            Buscar
+          </button>
+        </div>
+        {result.kind === 'missing-code' && (
+          <p id="qr-code-error" className="error" role="alert">Escribe el código impreso debajo del QR.</p>
+        )}
+      </form>
 
       {result.kind === 'found' && (
         <section className="result result--ok">
-          <h2>
+          <h2 ref={foundHeading} tabIndex={-1}>
             <CheckCircle2 size={18} aria-hidden="true" /> {result.node.place}
           </h2>
           <p className="serif">{state.stories.find((s) => s.id === result.node.storyId)?.title}</p>
@@ -140,8 +190,11 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
             <TriangleAlert size={18} aria-hidden="true" /> No pudimos leer el código
           </h2>
           <p>Puede estar dañado o con poca luz. Acércate, limpia la cámara o escribe el código impreso debajo del QR.</p>
-          <button className="link-btn" onClick={() => toast('Gracias. Avisamos que este cartel necesita cambio.')}>
-            Reportar cartel dañado
+          <button className="link-btn" onClick={() => codeInput.current?.focus()}>
+            Escribir código manualmente
+          </button>
+          <button className="link-btn" onClick={() => toast('Reporte simulado. Este paso solo muestra una confirmación.')}>
+            Simular reporte de cartel dañado
           </button>
         </section>
       )}
@@ -179,24 +232,6 @@ export function QrPanel({ initialCode, fromRoute }: { initialCode?: string; from
           </ul>
         </section>
       )}
-
-      <form
-        className="code-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!code.trim()) return;
-          setShown(undefined);
-          simulate(() => resolve(code));
-        }}
-      >
-        <label htmlFor="qr-code">¿No escanea? Escribe el código</label>
-        <div className="code-form__row">
-          <input id="qr-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ST-KEN1" autoCapitalize="characters" autoComplete="off" />
-          <button className="btn btn--primary" type="submit">
-            Buscar
-          </button>
-        </div>
-      </form>
 
     </div>
   );

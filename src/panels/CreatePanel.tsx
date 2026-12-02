@@ -6,11 +6,19 @@ import { OPEN_STOP_TITLE, distanceMeters, navigate } from '../lib/utils';
 import { useStore } from '../state/store';
 import type { Genre, LatLng } from '../types';
 
+interface PinDraft {
+  place: string;
+  title: string;
+  body: string;
+  genre: Genre;
+}
+
 export type CreateFlow =
   | { tool: 'none' }
-  | { tool: 'pin'; point?: LatLng; extendStoryId?: string }
+  | { tool: 'pin'; point?: LatLng; extendStoryId?: string; draft?: PinDraft; adjusting?: boolean }
   | { tool: 'route'; points: LatLng[]; details: boolean };
 
+const EMPTY_PIN_DRAFT: PinDraft = { place: '', title: '', body: '', genre: 'ficcion' };
 const MIN_BODY = 30;
 const OFFLINE_SUBMIT = 'Guardar para enviar luego';
 const OFFLINE_SAVED = 'Guardado. Se publicará cuando vuelva la señal.';
@@ -74,12 +82,11 @@ export function CreatePanel({ flow, setFlow, addPoint, center }: Props) {
 function PinFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<CreateFlow, { tool: 'pin' }> }) {
   const { state, actions, toast } = useStore();
   const extend = flow.extendStoryId ? state.stories.find((s) => s.id === flow.extendStoryId) : undefined;
-  const [title, setTitle] = useState('');
-  const [place, setPlace] = useState('');
-  const [genre, setGenre] = useState<Genre>('ficcion');
-  const [body, setBody] = useState('');
+  const draft = flow.draft ?? EMPTY_PIN_DRAFT;
+  const { place, title, body, genre } = draft;
   const [error, setError] = useState<string>();
 
+  const updateDraft = (changes: Partial<PinDraft>) => setFlow({ ...flow, draft: { ...draft, ...changes } });
   const cancel = () => setFlow({ tool: 'none' });
 
   if (!flow.point) {
@@ -93,6 +100,22 @@ function PinFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<Cr
           </button>
           <button className="btn btn--ghost" onClick={cancel}>
             Cancelar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (flow.adjusting) {
+    return (
+      <div className="panel">
+        <PanelHeading title="Ajustar ubicación" />
+        <div className="actions-row">
+          <button className="btn btn--ghost btn--small" onClick={() => addPoint(center())}>
+            Usar el centro
+          </button>
+          <button className="btn btn--primary btn--small" onClick={() => setFlow({ ...flow, adjusting: false })}>
+            Confirmar ubicación
           </button>
         </div>
       </div>
@@ -127,7 +150,6 @@ function PinFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<Cr
   return (
     <div className="panel">
       <PanelHeading title={extend ? `Nueva parada de «${extend.title}»` : 'Nuevo nodo'} />
-      <p className="role-note">Arrastra el marcador si quieres ajustar el punto.</p>
       {nearby && (
         <p className="notice">
           Ya existe una historia a pocos metros, en {nearby.place}. <a href={`#/n/${nearby.id}`}>Ver si prefieres continuarla</a>
@@ -141,18 +163,21 @@ function PinFlow({ flow, setFlow, addPoint, center }: Props & { flow: Extract<Cr
           submit();
         }}
       >
+        <button type="button" className="btn btn--ghost" onClick={() => setFlow({ ...flow, adjusting: true })}>
+          Ajustar ubicación en el mapa
+        </button>
         <div className="field">
           <label htmlFor="place">Nombre del lugar</label>
-          <input id="place" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Ej. Café de la esquina" />
+          <input id="place" value={place} onChange={(e) => updateDraft({ place: e.target.value })} placeholder="Ej. Café de la esquina" />
         </div>
         <div className="field">
           <label htmlFor="title">Título de la escena</label>
-          <input id="title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input id="title" value={title} onChange={(e) => updateDraft({ title: e.target.value })} />
         </div>
-        {!extend && <GenrePicker value={genre} onChange={setGenre} />}
+        {!extend && <GenrePicker value={genre} onChange={(genre) => updateDraft({ genre })} />}
         <div className="field">
           <label htmlFor="scene">Qué pasa aquí</label>
-          <textarea id="scene" className="serif" rows={6} value={body} onChange={(e) => setBody(e.target.value)} />
+          <textarea id="scene" className="serif" rows={6} value={body} onChange={(e) => updateDraft({ body: e.target.value })} />
         </div>
         {error && (
           <p className="error" role="alert">

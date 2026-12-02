@@ -6,6 +6,7 @@
   --ink: #20282b;
   --muted: #56605f;
   --line: #ddd4c3;
+  --field-line: #94866e;
   --accent: #a83e1b;
   --accent-ink: #ffffff;
   --accent-soft: #f7e3d8;
@@ -79,10 +80,13 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .side[data-size='peek'] { height: 124px; }
 .side[data-size='half'] { height: 58dvh; }
 .side[data-size='full'] { height: calc(100dvh - var(--nav-h) - 12px); }
+.sheet-controls { flex: none; min-height: 26px; display: flex; align-items: center; }
 .handle {
-  flex: none; width: 100%; height: 26px; display: flex; align-items: center; justify-content: center; gap: 6px;
+  flex: 1; height: 26px; display: grid; place-items: center;
   background: none; border: 0; color: var(--muted);
 }
+.handle[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+.handle:focus-visible { outline-offset: -3px; }
 .handle__bar { width: 38px; height: 4px; border-radius: 2px; background: var(--line); }
 .side__scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .panel { display: flex; flex-direction: column; gap: 14px; padding: 2px 16px 20px; }
@@ -124,6 +128,8 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .pin.is-selected { scale: 1.3; box-shadow: 0 0 0 4px rgb(255 255 255 / 80%), 0 6px 16px rgb(32 40 43 / 45%); }
 .pin--draft { background: var(--accent); border-radius: 50%; }
 .pin--draft b { font-size: 0.9rem; }
+.pin--nearby { --c: var(--ink); border-radius: 50%; font-weight: 700; }
+.map-choices .row { min-height: 44px; overflow-wrap: anywhere; }
 .pin__count {
   position: absolute; top: 0; right: 0; min-width: 18px; height: 18px; padding: 0 4px;
   display: grid; place-items: center; border-radius: 9px;
@@ -246,7 +252,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .field legend { margin-bottom: 6px; }
 .field input:not(.sr-only), .field textarea, .field select, .code-form input {
   width: 100%; min-height: 46px; padding: 10px 12px; resize: vertical;
-  background: var(--surface); border: 1.5px solid var(--line); border-radius: 11px;
+  background: var(--surface); border: 1.5px solid var(--field-line); border-radius: 11px;
 }
 .field input:focus, .field textarea:focus, .field select:focus, .code-form input:focus { outline: 2px solid var(--ink); outline-offset: 0; border-color: var(--ink); }
 .field textarea[aria-invalid='true'] { border-color: var(--error); }
@@ -314,7 +320,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .viewfinder.is-found .viewfinder__frame { border-color: #6fd6bf; }
 .viewfinder.is-damaged .viewfinder__frame, .viewfinder.is-unknown .viewfinder__frame { border-color: #f4a6a0; }
 @keyframes pulse { to { opacity: 0.25; } }
-.result { display: flex; flex-direction: column; gap: 8px; padding: 13px; border-radius: var(--radius); }
+.result { display: flex; flex-direction: column; gap: 8px; padding: 13px; border-radius: var(--radius); overflow-wrap: anywhere; }
 .result h2 svg { vertical-align: -3px; margin-right: 3px; }
 .result--ok { background: var(--ok-soft); }
 .result--bad { background: var(--error-soft); }
@@ -324,6 +330,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .code-form { display: flex; flex-direction: column; gap: 5px; }
 .code-form__row { display: flex; gap: 8px; }
 .code-form input { flex: 1; min-width: 0; text-transform: uppercase; }
+.code-form input[aria-invalid='true'] { border-color: var(--error); }
 .code-form input::placeholder { text-transform: none; }
 .scan-btn { margin-top: 2px; }
 .test-panel { padding: 10px 12px; background: var(--sunk); border-radius: 11px; }
@@ -363,6 +370,11 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .toast button { flex: none; min-height: 34px; border: 0; background: none; color: #ffd9c7; font-weight: 700; text-decoration: underline; }
 @keyframes drop { from { opacity: 0; translate: 0 -8px; } }
 
+@media (max-width: 860px) {
+  .map-wrap[data-panel-size='peek'] .leaflet-bottom { bottom: 124px; }
+  .map-wrap[data-panel-size='half'] .leaflet-bottom { bottom: 58dvh; }
+}
+
 /* Desktop: permanent side column next to the map */
 @media (min-width: 861px) {
   .app { display: grid; grid-template: 'brand map' auto 'nav map' auto 'side map' 1fr / 420px 1fr; }
@@ -375,7 +387,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   .nav__item:hover { background: var(--sunk); }
   .map-wrap { grid-area: map; position: relative; inset: auto; min-height: 0; }
   .side, .side[data-size] { grid-area: side; position: static; height: auto; min-height: 0; border-radius: 0; box-shadow: none; }
-  .handle { display: none; }
+  .sheet-controls { display: none; }
   .panel { padding: 16px 18px 24px; }
   .toasts { left: 432px; top: 16px; }
 }

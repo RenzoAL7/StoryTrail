@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { Camera, ChevronLeft, ChevronRight, CloudOff, Footprints, Heart, MapPinPlus, PenLine, QrCode } from 'lucide-react';
 import { Avatar, GenreTag, PanelHeading } from '../components/ui';
@@ -105,29 +105,13 @@ export function NodePanel({ id, chapterId, onAddPlace }: { id: string; chapterId
             const author = state.users.find((u) => u.id === chapter.authorId);
             const liked = state.liked.includes(chapter.id);
             return (
-              <article key={chapter.id} className="chapter" ref={chapter.id === chapterId ? linkedChapter : undefined}>
+              <article key={forkKey} className="chapter" ref={chapter.id === chapterId ? linkedChapter : undefined}>
                 {siblings.length > 1 && (
-                  <div className="versions">
-                    <span>
-                      Versión {index + 1} de {siblings.length}
-                    </span>
-                    <button
-                      className="icon-btn"
-                      disabled={index === 0}
-                      aria-label="Versión anterior"
-                      onClick={() => actions.setChoice(forkKey, siblings[index - 1].id)}
-                    >
-                      <ChevronLeft size={18} aria-hidden="true" />
-                    </button>
-                    <button
-                      className="icon-btn"
-                      disabled={index === siblings.length - 1}
-                      aria-label="Versión siguiente"
-                      onClick={() => actions.setChoice(forkKey, siblings[index + 1].id)}
-                    >
-                      <ChevronRight size={18} aria-hidden="true" />
-                    </button>
-                  </div>
+                  <VersionControls
+                    index={index}
+                    count={siblings.length}
+                    onChange={(nextIndex) => actions.setChoice(forkKey, siblings[nextIndex].id)}
+                  />
                 )}
                 {chapter.photo && <img className="chapter__photo" src={chapter.photo} alt={chapter.body || 'Foto del lugar aportada por un autor'} />}
                 {chapter.body && <p className="serif chapter__body">{chapter.body}</p>}
@@ -183,9 +167,42 @@ export function NodePanel({ id, chapterId, onAddPlace }: { id: string; chapterId
   );
 }
 
+function VersionControls({ index, count, onChange }: { index: number; count: number; onChange: (index: number) => void }) {
+  const previousButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const usedDirection = useRef<-1 | 1>(null);
+
+  useLayoutEffect(() => {
+    const direction = usedDirection.current;
+    if (direction === null) return;
+    usedDirection.current = null;
+    const used = direction === -1 ? previousButton.current : nextButton.current;
+    const other = direction === -1 ? nextButton.current : previousButton.current;
+    (used?.disabled ? other : used)?.focus();
+  }, [index]);
+
+  const move = (direction: -1 | 1) => {
+    usedDirection.current = direction;
+    onChange(index + direction);
+  };
+
+  return (
+    <div className="versions">
+      <span aria-live="polite">Versión {index + 1} de {count}</span>
+      <button ref={previousButton} className="icon-btn" disabled={index === 0} aria-label="Versión anterior" onClick={() => move(-1)}>
+        <ChevronLeft size={18} aria-hidden="true" />
+      </button>
+      <button ref={nextButton} className="icon-btn" disabled={index === count - 1} aria-label="Versión siguiente" onClick={() => move(1)}>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
 function QrPoster(props: { place: string; story: string; code: string; onClose: () => void }) {
   const { place, story, code, onClose } = props;
   const dialog = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
   const [src, setSrc] = useState('');
 
   useEffect(() => {
@@ -195,9 +212,9 @@ function QrPoster(props: { place: string; story: string; code: string; onClose: 
   }, [code]);
 
   return (
-    <dialog ref={dialog} className="poster" onClose={onClose}>
+    <dialog ref={dialog} className="poster" aria-labelledby={headingId} onClose={onClose}>
       <p className="poster__brand">StoryTrail</p>
-      <h2>{place}</h2>
+      <h2 id={headingId}>{place}</h2>
       <p className="serif">Aquí ocurre una escena de «{story}»</p>
       {src && <img src={src} alt={`Código QR de ${place}`} />}
       <p className="poster__code">

@@ -7,6 +7,11 @@ import type { Chapter } from '../types';
 
 const MIN = 30;
 const MAX = 1200;
+const PHOTO_ERRORS = {
+  missingPhoto: 'Elige una foto para publicar.',
+  unreadablePhoto: 'No pudimos abrir esa imagen. Prueba con un JPG o PNG.',
+};
+type EditorError = keyof typeof PHOTO_ERRORS | 'length';
 
 export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: boolean }) {
   const { state, actions, toast, storageAvailable } = useStore();
@@ -16,7 +21,7 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
 
   const [body, setBody] = useState(draft?.body ?? '');
   const [photo, setPhoto] = useState<string>();
-  const [error, setError] = useState<string>();
+  const [error, setError] = useState<EditorError>();
   const [conflict, setConflict] = useState<Chapter>();
   const initialBody = useRef(body);
   const restored = !photoMode && Boolean(initialBody.current) && body === initialBody.current;
@@ -42,6 +47,10 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
   const parent = state.chapters.find((c) => c.id === parentId);
   const parentAuthor = parent && state.users.find((u) => u.id === parent.authorId);
   const length = body.trim().length;
+  const lengthError = !photoMode && length < MIN
+    ? `Escribe al menos ${MIN} caracteres. Te faltan ${MIN - length}.`
+    : length > MAX ? `Recorta el texto a ${MAX} caracteres.` : undefined;
+  const errorMessage = error === 'length' ? lengthError : error && PHOTO_ERRORS[error];
   const draftStatus = storageAvailable ? 'Borrador guardado en este dispositivo.' : 'Borrador disponible hasta que recargues la página.';
 
   const finish = (publishParent: string | null) => {
@@ -61,9 +70,8 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
   };
 
   const submit = () => {
-    if (photoMode && !photo) return setError('Elige una foto para publicar.');
-    if (!photoMode && length < MIN) return setError(`Escribe al menos ${MIN} caracteres. Te faltan ${MIN - length}.`);
-    if (length > MAX) return setError(`Recorta el texto a ${MAX} caracteres.`);
+    if (photoMode && !photo) return setError('missingPhoto');
+    if (lengthError) return setError('length');
     setError(undefined);
     if (node.conflictDemo && !state.conflictDone.includes(nodeId) && !state.offline) {
       return setConflict(actions.injectConflict(nodeId, parentId));
@@ -77,7 +85,7 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
       setPhoto(await compressImage(file));
       setError(undefined);
     } catch {
-      setError('No pudimos abrir esa imagen. Prueba con un JPG o PNG.');
+      setError('unreadablePhoto');
     }
   };
 
@@ -165,8 +173,8 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
               rows={photoMode ? 3 : 9}
               value={body}
               maxLength={MAX + 100}
-              aria-invalid={Boolean(error)}
-              aria-describedby="body-help"
+              aria-invalid={Boolean(errorMessage)}
+              aria-describedby={errorMessage ? 'body-help body-error' : 'body-help'}
               onChange={(e) => {
                 const text = e.target.value;
                 setBody(text);
@@ -180,9 +188,9 @@ export function EditorPanel({ nodeId, photoMode }: { nodeId: string; photoMode: 
                 {length} / {MAX}
               </span>
             </p>
-            {error && (
-              <p className="error" role="alert">
-                {error}
+            {errorMessage && (
+              <p className="error" role="alert" id="body-error">
+                {errorMessage}
               </p>
             )}
           </div>

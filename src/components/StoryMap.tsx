@@ -12,6 +12,37 @@ const ICONS = {
   done: '<path d="M20 6 9 17l-5-5"/>',
 };
 
+const PIN_SIZE = 44;
+const PIN_RADIUS = PIN_SIZE / 2;
+
+interface StoryPin {
+  node: StoryNode;
+  genre: Genre;
+  summary: string;
+  description: string;
+  count: number;
+  pixel: L.Point;
+}
+
+function groupNearbyPins(pins: StoryPin[]): StoryPin[][] {
+  const remaining = [...pins];
+  const groups: StoryPin[][] = [];
+  while (remaining.length > 0) {
+    const group = remaining.splice(0, 1);
+    // Include neighbours of every pin already in the group, including newly added pins.
+    for (const { pixel } of group) {
+      for (let i = remaining.length - 1; i >= 0; i--) {
+        const other = remaining[i].pixel;
+        if (Math.abs(pixel.x - other.x) < PIN_RADIUS && Math.abs(pixel.y - other.y) < PIN_RADIUS) {
+          group.push(...remaining.splice(i, 1));
+        }
+      }
+    }
+    groups.push(group);
+  }
+  return groups;
+}
+
 function svg(inner: string): string {
   return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 }
@@ -21,12 +52,21 @@ function pinIcon(genre: Genre, opts: { open: boolean; visited: boolean; selected
   const classes = ['pin', `pin--${genre}`, opts.open && 'is-open', opts.visited && 'is-visited', opts.selected && 'is-selected']
     .filter(Boolean)
     .join(' ');
-  const count = opts.count > 1 ? `<span class="pin__count">${opts.count}</span>` : '';
+  const count = opts.count > 1 ? `<span class="pin__count" aria-hidden="true">${opts.count}</span>` : '';
   return L.divIcon({
     className: 'pin-wrap',
     html: `<span class="${classes}"><span class="pin__glyph">${svg(glyph)}</span></span>${count}`,
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
+    iconSize: [PIN_SIZE, PIN_SIZE],
+    iconAnchor: [PIN_RADIUS, PIN_RADIUS],
+  });
+}
+
+function nearbyIcon(count: number, selected: boolean) {
+  return L.divIcon({
+    className: 'pin-wrap',
+    html: `<span class="pin pin--nearby${selected ? ' is-selected' : ''}" aria-hidden="true">${count}</span>`,
+    iconSize: [PIN_SIZE, PIN_SIZE],
+    iconAnchor: [PIN_RADIUS, PIN_RADIUS],
   });
 }
 
@@ -110,9 +150,9 @@ export function StoryMap(props: Props) {
 
   useEffect(() => {
     const group = layers.current;
-    if (!group) return;
+    const map = mapRef.current;
+    if (!group || !map) return;
     group.routes.clearLayers();
-    group.pins.clearLayers();
 
     for (const story of FEATURES.routes ? stories : []) {
       const stops = nodes.filter((n) => n.storyId === story.id).sort((a, b) => a.order - b.order);
@@ -130,31 +170,118 @@ export function StoryMap(props: Props) {
       }).addTo(group.routes);
     }
 
-    for (const node of nodes) {
-      const story = stories.find((s) => s.id === node.storyId);
-      if (!story) continue;
-      const count = chapterCount[node.id] ?? 0;
-      const open = count === 0;
-      const description = open ? `${node.place}: parada abierta` : `${node.place}: ${story.title}`;
-      const marker = L.marker([node.lat, node.lng], {
-        icon: pinIcon(story.genre, { open, visited: visited.has(node.id), selected: node.id === selectedId, count }),
-        title: description,
-        alt: description,
-        riseOnHover: true,
-        zIndexOffset: node.id === selectedId ? 1000 : 0,
+    const mobileInset = () => window.matchMedia('(max-width: 860px)').matches ? latest.current.bottomInset : 0;
+
+    const addPin = (marker: L.Marker, label: string, activate: (byKeyboard: boolean) => void) => {
+      marker.on('click', () => activate(false));
+      marker.addTo(group.pins);
+      const element = marker.getElement();
+      element?.setAttribute('aria-label', label);
+      element?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) activate(true);
       });
-      marker.on('click', () => latest.current.onNodeClick(node.id));
-      // Leaflet makes markers focusable (role="button") but does not activate them
-      // from the keyboard, so both Enter and Space are handled here.
-      marker.on('keypress', (e: L.LeafletKeyboardEvent) => {
-        if (e.originalEvent.key === 'Enter' || e.originalEvent.key === ' ') {
-          e.originalEvent.preventDefault();
-          latest.current.onNodeClick(node.id);
+      element?.addEventListener('focus', () => {
+        const bottom = mobileInset() + PIN_RADIUS;
+        const top = 68;
+        if (map.getSize().y > top + bottom) {
+          map.panInside(marker.getLatLng(), {
+            paddingTopLeft: [PIN_RADIUS, top],
+            paddingBottomRight: [PIN_RADIUS, bottom],
+            animate: false,
+          });
         }
       });
-      marker.addTo(group.pins);
-    }
-  }, [nodes, stories, chapterCount, visited, selectedId, activeStoryId]);
+    };
+
+    const renderPins = () => {
+      group.pins.clearLayers();
+      const pins: StoryPin[] = [];
+      for (const node of nodes) {
+        const story = stories.find((s) => s.id === node.storyId);
+        if (!story) continue;
+        const count = chapterCount[node.id] ?? 0;
+        const summary = count === 0 ? `${story.title} (parada abierta)` : story.title;
+        pins.push({ node, genre: story.genre, summary, description: `${node.place}: ${summary}`, count, pixel: map.project(node) });
+      }
+
+      for (const nearby of groupNearbyPins(pins)) {
+        const active = nearby.find((pin) => pin.node.id === selectedId);
+        const { node, genre, description, count } = active ?? nearby[0];
+        const single = nearby.length === 1;
+        const label = single ? description : `${nearby.length} lugares cercanos: ${nearby.map((pin) => pin.description).join('; ')}`;
+        const icon = single
+          ? pinIcon(genre, { open: count === 0, visited: visited.has(node.id), selected: Boolean(active), count })
+          : nearbyIcon(nearby.length, Boolean(active));
+        const marker = L.marker(node, { icon, title: label, alt: label, autoPanOnFocus: false, riseOnHover: true, zIndexOffset: active ? 1000 : 0 });
+
+        if (single) {
+          addPin(marker, label, () => latest.current.onNodeClick(node.id));
+          continue;
+        }
+
+        const chooser = document.createElement('div');
+        const heading = document.createElement('strong');
+        heading.textContent = 'Elige un lugar';
+        const list = document.createElement('ul');
+        list.className = 'map-choices';
+        chooser.append(heading, list);
+        let restoreFocus = false;
+        const popup = L.popup({ offset: [0, -PIN_RADIUS], maxWidth: 240 }, marker).setLatLng(node).setContent(chooser);
+
+        for (const pin of nearby) {
+          const row = document.createElement('li');
+          const link = document.createElement('a');
+          const content = document.createElement('span');
+          const place = document.createElement('strong');
+          const summary = document.createElement('small');
+          place.textContent = pin.node.place;
+          summary.textContent = pin.summary;
+          content.className = 'row__main';
+          content.append(place, summary);
+          link.className = 'row';
+          link.href = `#/n/${pin.node.id}`;
+          link.append(content);
+          link.addEventListener('click', (event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            restoreFocus = false;
+            popup.close();
+            latest.current.onNodeClick(pin.node.id);
+          });
+          row.append(link);
+          list.append(row);
+        }
+
+        addPin(marker, label, (byKeyboard) => {
+          if (latest.current.placing) return;
+          restoreFocus = byKeyboard;
+          popup.options.autoPanPaddingBottomRight = [12, mobileInset() + 12];
+          popup.openOn(map);
+          marker.getElement()?.setAttribute('aria-expanded', 'true');
+          if (byKeyboard) list.querySelector('a')?.focus({ preventScroll: true });
+        });
+        marker.getElement()?.setAttribute('aria-expanded', 'false');
+        marker.on('remove', () => popup.close());
+        marker.on('popupclose', () => {
+          marker.getElement()?.setAttribute('aria-expanded', 'false');
+          if (restoreFocus) marker.getElement()?.focus({ preventScroll: true });
+        });
+        chooser.addEventListener('keydown', (event) => {
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          event.stopPropagation();
+          popup.close();
+        });
+      }
+    };
+
+    renderPins();
+    map.on('zoomend', renderPins);
+    return () => { map.off('zoomend', renderPins); };
+  }, [nodes, stories, chapterCount, visited, selectedId, activeStoryId, placing, mapRef]);
 
   useEffect(() => {
     const group = layers.current;

@@ -56,7 +56,7 @@ export function ProfilePanel() {
           <dd>{mine.length}</dd>
         </div>
         <div>
-          <dt>{FEATURES.routes ? 'Paradas leídas' : 'Lugares visitados'}</dt>
+          <dt>{FEATURES.routes ? 'Paradas leídas' : 'Lugares abiertos por QR'}</dt>
           <dd>{walked}</dd>
         </div>
         <div>
