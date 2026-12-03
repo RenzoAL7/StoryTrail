@@ -100,6 +100,7 @@ export function createSeed(): AppState {
     tipDismissed: false,
     scan: { outcome: 'correcto', nodeId: 'n-kennedy' },
     hints: false,
+    theme: 'day',
   };
 }
 

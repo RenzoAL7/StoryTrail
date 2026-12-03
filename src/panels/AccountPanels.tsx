@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { PanelHeading } from '../components/ui';
 import { FEATURES } from '../config';
+import { DAY_STARTS, NIGHT_STARTS, THEME_OPTIONS } from '../lib/theme';
 import { chapterHref, timeAgo } from '../lib/utils';
 import { useStore } from '../state/store';
 
@@ -41,7 +42,7 @@ export function ActivityPanel() {
 }
 
 export function ProfilePanel() {
-  const { state } = useStore();
+  const { state, actions } = useStore();
   const mine = state.chapters.filter((c) => c.authorId === 'me');
   const drafts = Object.entries(state.drafts);
   const walked = Object.values(state.progress).reduce((sum, list) => sum + list.length, 0);
@@ -100,6 +101,23 @@ export function ProfilePanel() {
           </ul>
         </>
       )}
+
+      <h2 className="section-title">Apariencia</h2>
+      <div className="chips" role="group" aria-label="Tema de la app">
+        {THEME_OPTIONS.map((o) => (
+          <button
+            key={o.value}
+            className={state.theme === o.value ? 'chip is-on' : 'chip'}
+            aria-pressed={state.theme === o.value}
+            onClick={() => actions.setTheme(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <p className="muted small">
+        Opcional: «Según la hora» pone el tema claro de {DAY_STARTS}:00 a {NIGHT_STARTS}:00 y el oscuro el resto del tiempo.
+      </p>
 
       <p className="muted small">Todo se guarda solo en este navegador. No hay servidor ni cuentas.</p>
     </div>

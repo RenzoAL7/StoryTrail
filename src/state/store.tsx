@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CONFLICT_AUTHOR, CONFLICT_REPLY, createSeed } from '../data/seed';
+import { THEME_OPTIONS } from '../lib/theme';
+import type { ThemePreference } from '../lib/theme';
 import { chapterHref, chapterPathChoices, forkKey, newQrCode, uid } from '../lib/utils';
 import type { Activity, AppState, Chapter, ChapterKind, Genre, LatLng, ScanSetup, StoryNode, VisitMode } from '../types';
 
@@ -31,6 +33,7 @@ function restore(saved: unknown): AppState | null {
     merged.scan = seed.scan;
   }
   merged.hints = merged.hints === true;
+  if (!THEME_OPTIONS.some((o) => o.value === merged.theme)) merged.theme = 'day';
   return merged;
 }
 
@@ -297,6 +300,9 @@ function useStoreValue() {
       },
       setHints(hints: boolean) {
         setState((s) => ({ ...s, hints, tipDismissed: false }));
+      },
+      setTheme(theme: ThemePreference) {
+        setState((s) => ({ ...s, theme }));
       },
       reset() {
         // Participant data goes back to the seed; the moderator's setup stays.
