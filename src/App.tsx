@@ -4,6 +4,7 @@ import { Bell, ChevronDown, ChevronUp, CloudOff, Map as MapIcon, Route, ScanLine
 import { StoryMap } from './components/StoryMap';
 import { FEATURES } from './config';
 import type { MapDraft } from './components/StoryMap';
+import { useTheme } from './lib/theme';
 import { insideLima, navigate, normalizeSearch, useHashPath } from './lib/utils';
 import { AccountRoutes } from './panels/AccountRoutes';
 import { CreatePanel, MAX_STOPS } from './panels/CreatePanel';
@@ -41,6 +42,7 @@ export function App() {
   const [sizeOverride, setSizeOverride] = useState<Size | null>(null);
   const [mobileLayout, setMobileLayout] = useState(() => window.matchMedia(MOBILE_LAYOUT).matches);
   const mapRef = useRef<L.Map | null>(null);
+  useTheme(state.theme);
 
   useEffect(() => {
     const layout = window.matchMedia(MOBILE_LAYOUT);

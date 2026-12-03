@@ -1,3 +1,5 @@
+import type { ThemePreference } from './lib/theme';
+
 export type Genre = 'ficcion' | 'leyenda' | 'recuerdo';
 export type ChapterKind = 'capitulo' | 'foto';
 export type VisitMode = 'arrival' | 'remote';
@@ -81,6 +83,8 @@ export interface AppState {
   scan: ScanSetup;
   /** Moderator setting: show the map tip that explains the markers (off so it does not bias RQ2). */
   hints: boolean;
+  /** Participant preference: follow the clock or keep one theme. */
+  theme: ThemePreference;
 }
 
 export type ScanOutcome = 'correcto' | 'danado' | 'ajeno';
