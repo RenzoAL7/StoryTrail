@@ -70,6 +70,20 @@ Los controles de prueba no aparecen en la app que ve el participante. Quien diri
 - Muestra u oculta la sugerencia del mapa que explica el signo **+**. Viene oculta para medir si los marcadores se entienden sin ayuda (RQ2).
 - Reinicia los datos entre participantes. Se conservan el escaneo y la sugerencia elegidos.
 
+### Links por tarea
+
+Si cada participante usa su propio celular, envíale un link por tarea, de uno en uno y en orden. Cada link prepara su escenario y abre el mapa.
+
+| Tarea | Link | Qué prepara |
+| --- | --- | --- |
+| T1 | <https://storytrail.renzoaguilar.dev/#/tarea/1> | Reinicia los datos (borra lo anterior) |
+| T2 | <https://storytrail.renzoaguilar.dev/#/tarea/2> | Sin cambios en los datos |
+| T3 | <https://storytrail.renzoaguilar.dev/#/tarea/3> | QR correcto en Parque Kennedy |
+| T4 | <https://storytrail.renzoaguilar.dev/#/tarea/4> | QR dañado en Parque del Amor |
+| T5 | <https://storytrail.renzoaguilar.dev/#/tarea/5> | Sin señal simulada |
+
+Deben abrirse todos en el mismo navegador del mismo celular, cerrando la pestaña anterior.
+
 ## Tecnologías
 
 React, TypeScript, Vite, Leaflet con mapas de OpenStreetMap y `qrcode` para generar los carteles.
