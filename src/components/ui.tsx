@@ -1,16 +1,20 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { ArrowLeft, Feather, Heart, Moon } from 'lucide-react';
+import { ArrowLeft, Feather, Heart, Moon, Star } from 'lucide-react';
 import { GENRES } from '../lib/utils';
 import type { Genre, User } from '../types';
 
-const GENRE_ICON = { ficcion: Feather, leyenda: Moon, recuerdo: Heart };
+const GENRE_ICON = { ficcion: Feather, leyenda: Moon, recuerdo: Heart, recomendacion: Star };
+
+export function GenreIcon({ genre, size = 15 }: { genre: Genre; size?: number }) {
+  const Icon = GENRE_ICON[genre];
+  return <Icon size={size} aria-hidden="true" />;
+}
 
 export function GenreTag({ genre }: { genre: Genre }) {
-  const Icon = GENRE_ICON[genre];
   return (
     <span className={`tag tag--${genre}`}>
-      <Icon size={13} aria-hidden="true" />
+      <GenreIcon genre={genre} size={13} />
       {GENRES[genre].label}
     </span>
   );
@@ -59,6 +63,7 @@ export function GenrePicker({ value, onChange }: { value: Genre; onChange: (g: G
         {(Object.keys(GENRES) as Genre[]).map((g) => (
           <label key={g} className={value === g ? 'chip is-on' : 'chip'}>
             <input type="radio" name="genre" className="sr-only" checked={value === g} onChange={() => onChange(g)} />
+            <GenreIcon genre={g} />
             {GENRES[g].label}
           </label>
         ))}

@@ -12,6 +12,7 @@ Abres el mapa o escaneas el QR de un lugar, lees lo que ocurrió allí y aportas
 - **Lectura y colaboración:** capítulos, versiones, atribución y borradores guardados automáticamente.
 - **Creación espacial:** anclar una historia en un punto del mapa y escribir en paradas abiertas (+).
 - **Tema claro u oscuro (V2):** la app abre en claro. En **Tú** se puede elegir oscuro o, de forma opcional, **Según la hora**: claro de 8:00 a 20:00 y oscuro el resto, según el reloj del dispositivo.
+- **Cambios de la V2 a partir de las entrevistas:** iconos en los filtros, tipo Recomendación, historias favoritas, el mapa recupera la vista al volver y el cartel QR explica quiénes somos y cómo funciona.
 - **QR con tolerancia a fallos:** código correcto, dañado o ajeno, ingreso manual, modo sin señal y cartel imprimible.
 
 ### Funciones ocultas

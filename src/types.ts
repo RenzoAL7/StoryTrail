@@ -1,6 +1,6 @@
 import type { ThemePreference } from './lib/theme';
 
-export type Genre = 'ficcion' | 'leyenda' | 'recuerdo';
+export type Genre = 'ficcion' | 'leyenda' | 'recuerdo' | 'recomendacion';
 export type ChapterKind = 'capitulo' | 'foto';
 export type VisitMode = 'arrival' | 'remote';
 
@@ -76,6 +76,8 @@ export interface AppState {
   /** How each stop was read, keyed by story id and node id. Older visits may have no mode. */
   visitModes: Record<string, Record<string, VisitMode>>;
   liked: string[];
+  /** Node ids the participant saved to read again. */
+  favorites: string[];
   conflictDone: string[];
   offline: boolean;
   tipDismissed: boolean;

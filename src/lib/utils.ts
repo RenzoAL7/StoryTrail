@@ -111,6 +111,7 @@ export const GENRES: Record<Genre, { label: string }> = {
   ficcion: { label: 'Ficción' },
   leyenda: { label: 'Leyenda urbana' },
   recuerdo: { label: 'Recuerdo' },
+  recomendacion: { label: 'Recomendación' },
 };
 
 export const ME_POSITION: LatLng = { lat: -12.1201, lng: -77.0292 };
