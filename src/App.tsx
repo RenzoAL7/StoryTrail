@@ -53,6 +53,35 @@ export function App() {
   }, []);
 
   // Old links to hidden route screens (bookmarks, activity, saved drafts) land on the map.
+  // Task links for usability sessions on the participant's own phone (#/tarea/1 to 5):
+  // each one prepares its scenario and lands on the map without showing moderator controls.
+  const task = section === 'tarea' ? Number(parts[1]) : undefined;
+  const appliedTask = useRef(false);
+  useEffect(() => {
+    if (task === undefined) {
+      appliedTask.current = false;
+      return;
+    }
+    // StrictMode runs effects twice; apply each visit once.
+    if (appliedTask.current) return;
+    appliedTask.current = true;
+    resetSessionView();
+    if (task === 1) {
+      // First task of a new participant: start from the sample data.
+      actions.reset();
+      actions.setHints(false);
+    }
+    if (task === 3) actions.setScan({ outcome: 'correcto', nodeId: 'n-kennedy' });
+    if (task === 4) actions.setScan({ outcome: 'danado', nodeId: 'n-amor' });
+    if (task >= 1 && task <= 5) {
+      actions.setOffline(task === 5);
+      toast(`Listo. Empieza la tarea ${task}.`);
+    }
+    window.location.replace('#/');
+    // Runs when the link changes; the actions are stable.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task]);
+
   const hiddenRoute = !FEATURES.routes && (section === 'rutas' || section === 'recorrer' || (section === 'qr' && parts[1] === 'ruta'));
   useEffect(() => {
     if (hiddenRoute) window.location.replace('#/');
