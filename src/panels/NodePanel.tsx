@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { Camera, ChevronLeft, ChevronRight, CloudOff, Footprints, Heart, MapPinPlus, PenLine, QrCode } from 'lucide-react';
+import { BookOpen, Bookmark, Camera, ChevronLeft, ChevronRight, CloudOff, Footprints, Heart, MapPinPlus, PenLine, QrCode, ScanLine } from 'lucide-react';
 import { Avatar, GenreTag, PanelHeading } from '../components/ui';
 import { FEATURES } from '../config';
 import { OPEN_STOP_TITLE, buildThread, navigate, qrUrl, timeAgo } from '../lib/utils';
@@ -42,6 +42,7 @@ export function NodePanel({ id, chapterId, onAddPlace }: { id: string; chapterId
     state.chapters.filter((c) => counted.some((s) => s.id === c.nodeId)).map((c) => c.authorId),
   );
   const open = thread.length === 0;
+  const saved = state.favorites.includes(node.id);
 
   return (
     <div className="panel">
@@ -59,6 +60,17 @@ export function NodePanel({ id, chapterId, onAddPlace }: { id: string; chapterId
           {FEATURES.routes && ` · ${story.readers} recorridos`}
         </span>
       </div>
+
+      {!open && (
+        <button
+          className={saved ? 'chip chip--save is-on' : 'chip chip--save'}
+          aria-pressed={saved}
+          onClick={() => actions.toggleFavorite(node.id)}
+        >
+          <Bookmark size={15} aria-hidden="true" fill={saved ? 'currentColor' : 'none'} />
+          {saved ? 'Guardada en favoritas' : 'Guardar en favoritas'}
+        </button>
+      )}
 
       {FEATURES.routes && stops.length > 1 && (
         <nav className="stops" aria-label="Paradas de la ruta">
@@ -216,11 +228,26 @@ function QrPoster(props: { place: string; story: string; code: string; onClose: 
       <p className="poster__brand">StoryTrail</p>
       <h2 id={headingId}>{place}</h2>
       <p className="serif">Aquí ocurre una escena de «{story}»</p>
+      <ol className="poster__steps" aria-label="Cómo funciona">
+        <li>
+          <ScanLine size={22} aria-hidden="true" /> Escanea
+        </li>
+        <li>
+          <BookOpen size={22} aria-hidden="true" /> Lee la historia
+        </li>
+        <li>
+          <PenLine size={22} aria-hidden="true" /> Continúala
+        </li>
+      </ol>
       {src && <img src={src} alt={`Código QR de ${place}`} />}
       <p className="poster__code">
         Si no escanea, ingresa <strong>{code}</strong>
       </p>
       <p className="small muted">Solo abre la historia. No pide datos ni descargas.</p>
+      <p className="poster__about">
+        <strong>¿Quiénes somos?</strong> Estudiantes de Ingeniería de Sistemas de la Universidad de Lima. StoryTrail es un
+        proyecto universitario de historias ancladas a lugares reales.
+      </p>
       <div className="poster__actions">
         <button className="btn btn--ghost" onClick={() => dialog.current?.close()}>
           Cerrar

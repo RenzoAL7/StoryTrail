@@ -9,7 +9,7 @@ import type { Activity, AppState, Chapter, ChapterKind, Genre, LatLng, ScanSetup
 // Bumped from v1: data saved by older builds had a different shape and blanked the app.
 const STORAGE_KEY = 'storytrail.v2';
 
-const ARRAY_KEYS = ['users', 'stories', 'nodes', 'chapters', 'activity', 'liked', 'conflictDone'] as const;
+const ARRAY_KEYS = ['users', 'stories', 'nodes', 'chapters', 'activity', 'liked', 'favorites', 'conflictDone'] as const;
 const OBJECT_KEYS = ['drafts', 'choices', 'progress', 'visitModes'] as const;
 
 /** Accepts saved data only if it has the expected shape; fills missing fields from the seed. */
@@ -300,6 +300,12 @@ function useStoreValue() {
       },
       setHints(hints: boolean) {
         setState((s) => ({ ...s, hints, tipDismissed: false }));
+      },
+      toggleFavorite(nodeId: string) {
+        setState((s) => ({
+          ...s,
+          favorites: s.favorites.includes(nodeId) ? s.favorites.filter((id) => id !== nodeId) : [...s.favorites, nodeId],
+        }));
       },
       setTheme(theme: ThemePreference) {
         setState((s) => ({ ...s, theme }));

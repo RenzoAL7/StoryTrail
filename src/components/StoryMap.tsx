@@ -8,6 +8,7 @@ const ICONS = {
   ficcion: '<path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.6 7.6"/>',
   leyenda: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
   recuerdo: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+  recomendacion: '<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z"/>',
   open: '<path d="M12 5v14M5 12h14"/>',
   done: '<path d="M20 6 9 17l-5-5"/>',
 };
@@ -312,9 +313,19 @@ export function StoryMap(props: Props) {
   }, [draft]);
 
   const focusKey = focus?.map((p) => `${p.lat},${p.lng}`).join('|');
+  /** View the person had before a place was opened, restored when they go back. */
+  const viewBeforeFocus = useRef<{ center: L.LatLng; zoom: number } | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !focus || focus.length === 0) return;
+    if (!map) return;
+    if (!focus || focus.length === 0) {
+      const previous = viewBeforeFocus.current;
+      viewBeforeFocus.current = null;
+      if (previous) map.flyTo(previous.center, previous.zoom, { duration: 0.6 });
+      return;
+    }
+    // Moving from one place to another keeps the first saved view.
+    viewBeforeFocus.current ??= { center: map.getCenter(), zoom: map.getZoom() };
     // The sheet animates to its new size, so use the target inset instead of measuring it.
     const sheet = window.matchMedia('(max-width: 860px)').matches ? bottomInset : 0;
     map.flyToBounds(L.latLngBounds(focus.map((p) => [p.lat, p.lng] as [number, number])), {

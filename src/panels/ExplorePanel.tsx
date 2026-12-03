@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react';
-import { GenreTag } from '../components/ui';
+import { GenreIcon, GenreTag } from '../components/ui';
 import { GENRES, ME_POSITION, distanceMeters, formatDistance } from '../lib/utils';
 import { useStore } from '../state/store';
 import type { Genre, StoryNode } from '../types';
@@ -56,6 +56,7 @@ export function ExplorePanel({ nodes, query, genre, onQuery, onGenre }: Props) {
         </button>
         {(Object.keys(GENRES) as Genre[]).map((g) => (
           <button key={g} className={genre === g ? 'chip is-on' : 'chip'} aria-pressed={genre === g} onClick={() => onGenre(g)}>
+            <GenreIcon genre={g} />
             {GENRES[g].label}
           </button>
         ))}

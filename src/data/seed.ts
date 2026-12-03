@@ -22,6 +22,7 @@ const stories: Story[] = [
   { id: 's-huaca', title: 'Domingos frente a la huaca', genre: 'recuerdo', authorId: 'u-ines', readers: 14 },
   { id: 's-agua', title: 'Lo que guarda el agua', genre: 'ficcion', authorId: 'u-bruno', readers: 9 },
   { id: 's-bote', title: 'El bote número siete', genre: 'recuerdo', authorId: 'u-sol', readers: 17 },
+  { id: 's-sombra', title: 'Dónde sentarse a leer', genre: 'recomendacion', authorId: 'u-mara', readers: 6 },
 ];
 
 const nodes: StoryNode[] = [
@@ -34,6 +35,7 @@ const nodes: StoryNode[] = [
   { id: 'n-plaza', storyId: 's-agua', order: 0, title: 'La pileta seca', place: 'Plaza Mayor', district: 'Cercado de Lima', lat: -12.0464, lng: -77.03, qr: 'ST-PLA7' },
   { id: 'n-reserva', storyId: 's-agua', order: 1, title: 'Parada abierta', place: 'Parque de la Reserva', district: 'Cercado de Lima', lat: -12.07, lng: -77.034, qr: 'ST-RES8' },
   { id: 'n-expo', storyId: 's-bote', order: 0, title: 'Remar sin avanzar', place: 'Parque de la Exposición', district: 'Cercado de Lima', lat: -12.0617, lng: -77.0366, qr: 'ST-EXP9' },
+  { id: 'n-marte', storyId: 's-sombra', order: 0, title: 'La banca con sombra', place: 'Campo de Marte', district: 'Jesús María', lat: -12.0705, lng: -77.043, qr: 'ST-MAR10' },
 ];
 
 function chapter(
@@ -79,6 +81,9 @@ export function createSeed(): AppState {
     chapter('c-8', 'n-expo', null, 'u-sol', 30, 9,
       'Mi papá alquilaba siempre el bote número siete y remaba en círculos para que la vuelta durara más. Yo creía que no sabía remar. Tardé veinte años en entenderlo.',
       now),
+    chapter('c-9', 'n-marte', null, 'u-mara', 55, 5,
+      'Antes de sentarte, da una vuelta completa por el borde. Las bancas con mejor sombra no son las primeras que se ven, y desde ellas se escucha menos la avenida.',
+      now),
   ];
 
   return {
@@ -95,6 +100,7 @@ export function createSeed(): AppState {
     progress: {},
     visitModes: {},
     liked: [],
+    favorites: [],
     conflictDone: [],
     offline: false,
     tipDismissed: false,

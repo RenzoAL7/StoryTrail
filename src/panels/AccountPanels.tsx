@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PanelHeading } from '../components/ui';
+import { GenreTag, PanelHeading } from '../components/ui';
 import { FEATURES } from '../config';
 import { DAY_STARTS, NIGHT_STARTS, THEME_OPTIONS } from '../lib/theme';
 import { chapterHref, timeAgo } from '../lib/utils';
@@ -47,6 +47,12 @@ export function ProfilePanel() {
   const drafts = Object.entries(state.drafts);
   const walked = Object.values(state.progress).reduce((sum, list) => sum + list.length, 0);
   const nodeOf = (id: string) => state.nodes.find((n) => n.id === id);
+  // Places removed after being saved are skipped.
+  const favorites = state.favorites.flatMap((id) => {
+    const node = nodeOf(id);
+    const story = node && state.stories.find((s) => s.id === node.storyId);
+    return node && story ? [{ node, story }] : [];
+  });
 
   return (
     <div className="panel">
@@ -65,6 +71,25 @@ export function ProfilePanel() {
           <dd>{drafts.length}</dd>
         </div>
       </dl>
+
+      <h2 className="section-title">Favoritas</h2>
+      {favorites.length === 0 ? (
+        <p className="muted small">Abre una historia y toca «Guardar en favoritas» para volver a leerla.</p>
+      ) : (
+        <ul className="list">
+          {favorites.map(({ node, story }) => (
+            <li key={node.id}>
+              <a className="row" href={`#/n/${node.id}`}>
+                <span className="row__main">
+                  <strong>{node.place}</strong>
+                  <span className="serif">{story.title}</span>
+                </span>
+                <GenreTag genre={story.genre} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {drafts.length > 0 && (
         <>
