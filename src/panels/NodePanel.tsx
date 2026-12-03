@@ -5,6 +5,7 @@ import { Avatar, GenreTag, PanelHeading } from '../components/ui';
 import { FEATURES } from '../config';
 import { OPEN_STOP_TITLE, buildThread, navigate, qrUrl, timeAgo } from '../lib/utils';
 import { useStore } from '../state/store';
+import { TRAFFIC_LABEL, trafficAt } from '../lib/traffic';
 
 export function NodePanel({ id, chapterId, onAddPlace }: { id: string; chapterId?: string; onAddPlace: (storyId: string) => void }) {
   const { state, actions } = useStore();
@@ -60,6 +61,8 @@ export function NodePanel({ id, chapterId, onAddPlace }: { id: string; chapterId
           {FEATURES.routes && ` · ${story.readers} recorridos`}
         </span>
       </div>
+
+      {state.traffic && <p className="muted small">Tráfico cercano: {TRAFFIC_LABEL[trafficAt(node.id)]} (simulado)</p>}
 
       {!open && (
         <button

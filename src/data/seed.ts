@@ -101,6 +101,7 @@ export function createSeed(): AppState {
     visitModes: {},
     liked: [],
     favorites: [],
+    traffic: true,
     conflictDone: [],
     offline: false,
     tipDismissed: false,

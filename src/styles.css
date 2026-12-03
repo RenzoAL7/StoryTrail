@@ -176,6 +176,27 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .trail--draft { stroke: var(--accent); }
 .me-dot { background: #1a73b8; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 6px rgb(26 115 184 / 22%); }
 
+/* Simulated traffic */
+.pin__traffic {
+  position: absolute; left: 50%; top: 36px; translate: -50% 0; display: flex; align-items: center; gap: 2px;
+  height: 16px; padding: 0 4px; border: 1.5px solid #fff; border-radius: 8px; color: #fff; box-shadow: 0 2px 5px rgb(0 0 0 / 35%);
+}
+.pin__traffic svg { width: 11px; height: 11px; }
+.pin__traffic i { width: 2.5px; height: 8px; border-radius: 1px; background: #fff; }
+.pin__traffic--1, .traffic-key--1::before { background: #1b7a43; }
+.pin__traffic--2, .traffic-key--2::before { background: #9a5b00; }
+.pin__traffic--3, .traffic-key--3::before { background: #b3261e; }
+.traffic-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px;
+  background: var(--surface); color: var(--muted); font-weight: 600; box-shadow: var(--shadow);
+}
+.traffic-toggle.is-on { background: var(--ink); color: var(--on-ink); }
+.traffic-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 10px;
+  background: var(--surface); font-size: 0.74rem; box-shadow: var(--shadow);
+}
+.traffic-key::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; }
+
 /* Controls */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
