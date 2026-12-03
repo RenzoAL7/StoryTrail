@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type L from 'leaflet';
-import { Bell, ChevronDown, ChevronUp, CloudOff, Map as MapIcon, Route, ScanLine, UserRound, X } from 'lucide-react';
+import { Bell, Car, ChevronDown, ChevronUp, CloudOff, Map as MapIcon, Route, ScanLine, UserRound, X } from 'lucide-react';
 import { StoryMap } from './components/StoryMap';
 import { FEATURES } from './config';
 import type { MapDraft } from './components/StoryMap';
@@ -30,7 +30,7 @@ const NAV = [
 ].filter((item) => !item.hidden);
 
 export function App() {
-  const { state, toasts, toast, dismissToast } = useStore();
+  const { state, actions, toasts, toast, dismissToast } = useStore();
   const path = useHashPath();
   const parts = path.split('/').filter(Boolean);
   const section = parts[0] ?? '';
@@ -215,6 +215,7 @@ export function App() {
           focus={focus}
           draft={draft}
           placing={placing}
+          showTraffic={state.traffic && !placing}
           bottomInset={bottomInset}
           onNodeClick={(id) => {
             if (!placing) navigate(`/n/${id}`);
@@ -246,6 +247,19 @@ export function App() {
                   <X size={16} aria-hidden="true" />
                 </button>
               )}
+            </p>
+          )}
+          {!placing && (
+            <button className={state.traffic ? 'traffic-toggle is-on' : 'traffic-toggle'} aria-pressed={state.traffic} onClick={actions.toggleTraffic}>
+              <Car size={16} aria-hidden="true" /> Tráfico
+            </button>
+          )}
+          {!placing && state.traffic && (
+            <p className="traffic-legend">
+              Simulado:
+              <span className="traffic-key traffic-key--1">fluido</span>
+              <span className="traffic-key traffic-key--2">moderado</span>
+              <span className="traffic-key traffic-key--3">congestionado</span>
             </p>
           )}
           {state.offline && (

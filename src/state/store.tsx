@@ -33,6 +33,7 @@ function restore(saved: unknown): AppState | null {
     merged.scan = seed.scan;
   }
   merged.hints = merged.hints === true;
+  merged.traffic = merged.traffic !== false;
   if (!THEME_OPTIONS.some((o) => o.value === merged.theme)) merged.theme = 'day';
   return merged;
 }
@@ -300,6 +301,9 @@ function useStoreValue() {
       },
       setHints(hints: boolean) {
         setState((s) => ({ ...s, hints, tipDismissed: false }));
+      },
+      toggleTraffic() {
+        setState((s) => ({ ...s, traffic: !s.traffic }));
       },
       toggleFavorite(nodeId: string) {
         setState((s) => ({

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { FEATURES } from '../config';
+import { TRAFFIC_LABEL, trafficAt } from '../lib/traffic';
+import type { TrafficLevel } from '../lib/traffic';
 import { LIMA_BOUNDS, ME_POSITION } from '../lib/utils';
 import type { Genre, LatLng, Story, StoryNode } from '../types';
 
@@ -48,7 +50,15 @@ function svg(inner: string): string {
   return `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 }
 
-function pinIcon(genre: Genre, opts: { open: boolean; visited: boolean; selected: boolean; count: number }) {
+const CAR = '<path d="M5 17H3v-5l2-5h14l2 5v5h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5M3 12h18"/>';
+
+/** Small tag under a marker. Level shows as number of bars too, not only color. */
+function trafficBadge(level?: TrafficLevel) {
+  if (!level) return '';
+  return `<span class="pin__traffic pin__traffic--${level}" aria-hidden="true">${svg(CAR)}${'<i></i>'.repeat(level)}</span>`;
+}
+
+function pinIcon(genre: Genre, opts: { open: boolean; visited: boolean; selected: boolean; count: number; traffic?: TrafficLevel }) {
   const glyph = opts.visited ? ICONS.done : opts.open ? ICONS.open : ICONS[genre];
   const classes = ['pin', `pin--${genre}`, opts.open && 'is-open', opts.visited && 'is-visited', opts.selected && 'is-selected']
     .filter(Boolean)
@@ -56,16 +66,16 @@ function pinIcon(genre: Genre, opts: { open: boolean; visited: boolean; selected
   const count = opts.count > 1 ? `<span class="pin__count" aria-hidden="true">${opts.count}</span>` : '';
   return L.divIcon({
     className: 'pin-wrap',
-    html: `<span class="${classes}"><span class="pin__glyph">${svg(glyph)}</span></span>${count}`,
+    html: `<span class="${classes}"><span class="pin__glyph">${svg(glyph)}</span></span>${count}${trafficBadge(opts.traffic)}`,
     iconSize: [PIN_SIZE, PIN_SIZE],
     iconAnchor: [PIN_RADIUS, PIN_RADIUS],
   });
 }
 
-function nearbyIcon(count: number, selected: boolean) {
+function nearbyIcon(count: number, selected: boolean, traffic?: TrafficLevel) {
   return L.divIcon({
     className: 'pin-wrap',
-    html: `<span class="pin pin--nearby${selected ? ' is-selected' : ''}" aria-hidden="true">${count}</span>`,
+    html: `<span class="pin pin--nearby${selected ? ' is-selected' : ''}" aria-hidden="true">${count}</span>${trafficBadge(traffic)}`,
     iconSize: [PIN_SIZE, PIN_SIZE],
     iconAnchor: [PIN_RADIUS, PIN_RADIUS],
   });
@@ -96,6 +106,7 @@ interface Props {
   focus?: LatLng[];
   draft?: MapDraft;
   placing: boolean;
+  showTraffic: boolean;
   /** Pixels of map hidden by the bottom sheet on phones, so focused pins stay visible. */
   bottomInset: number;
   onNodeClick: (id: string) => void;
@@ -105,7 +116,7 @@ interface Props {
 }
 
 export function StoryMap(props: Props) {
-  const { nodes, stories, chapterCount, visited, selectedId, activeStoryId, focus, draft, placing, bottomInset, mapRef } = props;
+  const { nodes, stories, chapterCount, visited, selectedId, activeStoryId, focus, draft, placing, showTraffic, bottomInset, mapRef } = props;
   const el = useRef<HTMLDivElement>(null);
   const layers = useRef<{ routes: L.LayerGroup; pins: L.LayerGroup; draft: L.LayerGroup } | null>(null);
   const latest = useRef(props);
@@ -212,10 +223,13 @@ export function StoryMap(props: Props) {
         const active = nearby.find((pin) => pin.node.id === selectedId);
         const { node, genre, description, count } = active ?? nearby[0];
         const single = nearby.length === 1;
-        const label = single ? description : `${nearby.length} lugares cercanos: ${nearby.map((pin) => pin.description).join('; ')}`;
+        // A group of places shows its worst level.
+        const traffic = showTraffic ? (Math.max(...nearby.map((pin) => trafficAt(pin.node.id))) as TrafficLevel) : undefined;
+        const text = single ? description : `${nearby.length} lugares cercanos: ${nearby.map((pin) => pin.description).join('; ')}`;
+        const label = traffic ? `${text}. Tráfico ${TRAFFIC_LABEL[traffic]} (simulado)` : text;
         const icon = single
-          ? pinIcon(genre, { open: count === 0, visited: visited.has(node.id), selected: Boolean(active), count })
-          : nearbyIcon(nearby.length, Boolean(active));
+          ? pinIcon(genre, { open: count === 0, visited: visited.has(node.id), selected: Boolean(active), count, traffic })
+          : nearbyIcon(nearby.length, Boolean(active), traffic);
         const marker = L.marker(node, { icon, title: label, alt: label, autoPanOnFocus: false, riseOnHover: true, zIndexOffset: active ? 1000 : 0 });
 
         if (single) {
@@ -282,7 +296,7 @@ export function StoryMap(props: Props) {
     renderPins();
     map.on('zoomend', renderPins);
     return () => { map.off('zoomend', renderPins); };
-  }, [nodes, stories, chapterCount, visited, selectedId, activeStoryId, placing, mapRef]);
+  }, [nodes, stories, chapterCount, visited, selectedId, activeStoryId, placing, showTraffic, mapRef]);
 
   useEffect(() => {
     const group = layers.current;

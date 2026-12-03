@@ -78,6 +78,8 @@ export interface AppState {
   liked: string[];
   /** Node ids the participant saved to read again. */
   favorites: string[];
+  /** Whether the simulated traffic is shown next to the map markers. */
+  traffic: boolean;
   conflictDone: string[];
   offline: boolean;
   tipDismissed: boolean;
