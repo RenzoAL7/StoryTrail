@@ -1,24 +1,29 @@
 import { useEffect, useState } from 'react';
 
-export type ThemePreference = 'auto' | 'day' | 'night';
-export type Theme = 'day' | 'night';
+export type ThemePreference = 'auto' | 'day' | 'sunset' | 'night';
+export type Theme = 'day' | 'sunset' | 'night';
 
-/** Local hours between which the automatic theme is light. */
+/** Local hours at which each automatic theme starts: light, then sunset, then dark. */
 export const DAY_STARTS = 8;
+export const SUNSET_STARTS = 17;
 export const NIGHT_STARTS = 20;
 
 export const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: 'day', label: 'Claro' },
+  { value: 'sunset', label: 'Atardecer' },
   { value: 'night', label: 'Oscuro' },
   { value: 'auto', label: 'Según la hora' },
 ];
 
 function themeAt(date: Date): Theme {
   const hour = date.getHours();
-  return hour >= DAY_STARTS && hour < NIGHT_STARTS ? 'day' : 'night';
+  if (hour < DAY_STARTS || hour >= NIGHT_STARTS) return 'night';
+  return hour >= SUNSET_STARTS ? 'sunset' : 'day';
 }
 
 /** Applies the theme to <html>; in automatic mode it follows the device clock while the app is open. */
+const BAR_COLOR: Record<Theme, string> = { day: '#FAF6EE', sunset: '#F6D9BD', night: '#14191C' };
+
 export function useTheme(preference: ThemePreference): void {
   const [byClock, setByClock] = useState<Theme>(() => themeAt(new Date()));
 
@@ -38,6 +43,6 @@ export function useTheme(preference: ThemePreference): void {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'night' ? '#14191C' : '#FAF6EE');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BAR_COLOR[theme]);
   }, [theme]);
 }

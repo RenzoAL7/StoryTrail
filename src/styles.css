@@ -31,6 +31,26 @@
   --shadow: 0 8px 28px rgb(32 40 43 / 16%);
 }
 
+/* Sunset: warm step between light and dark, still with dark text */
+:root[data-theme='sunset'] {
+  --paper: #f6d9bd;
+  --surface: #fbe7d3;
+  --sunk: #eec8a8;
+  --ink: #2b1a24;
+  --muted: #573a45;
+  --line: #d6a688;
+  --field-line: #8a5a48;
+  --accent: #8e2a12;
+  --accent-hover: #75210d;
+  --accent-soft: #f2bd9f;
+  --recomendacion: #664a00;
+  --map-bg: #e5bf9f;
+  --ok-soft: #dfe0c4;
+  --error: #8c1420;
+  --error-soft: #f3c1b8;
+  --shadow: 0 8px 28px rgb(74 32 52 / 26%);
+}
+
 /* Night: same layout and genre shapes, tokens swapped for a dark palette */
 :root[data-theme='night'] {
   color-scheme: dark;
@@ -464,8 +484,10 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 [data-theme='night'] .leaflet-control-attribution a { color: var(--accent); }
 [data-theme='night'] .toast--error { color: var(--on-ink); }
 [data-theme='night'] .toast--error button { color: inherit; }
+[data-theme='sunset'] .leaflet-tile-pane { filter: sepia(0.6) saturate(1.5) hue-rotate(-18deg) brightness(0.9); }
+
 /* The poster previews a printed sign, so it stays on white paper. */
-[data-theme='night'] .poster {
+:is([data-theme='night'], [data-theme='sunset']) .poster {
   color-scheme: light;
   --surface: #fffdf8;
   --ink: #20282b;

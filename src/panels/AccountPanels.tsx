@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GenreTag, PanelHeading } from '../components/ui';
 import { FEATURES } from '../config';
-import { DAY_STARTS, NIGHT_STARTS, THEME_OPTIONS } from '../lib/theme';
+import { DAY_STARTS, NIGHT_STARTS, SUNSET_STARTS, THEME_OPTIONS } from '../lib/theme';
 import { chapterHref, timeAgo } from '../lib/utils';
 import { useStore } from '../state/store';
 
@@ -141,7 +141,8 @@ export function ProfilePanel() {
         ))}
       </div>
       <p className="muted small">
-        Opcional: «Según la hora» pone el tema claro de {DAY_STARTS}:00 a {NIGHT_STARTS}:00 y el oscuro el resto del tiempo.
+        Opcional: «Según la hora» pone el tema claro desde las {DAY_STARTS}:00, atardecer desde las {SUNSET_STARTS}:00 y
+        oscuro desde las {NIGHT_STARTS}:00.
       </p>
 
       <p className="muted small">Todo se guarda solo en este navegador. No hay servidor ni cuentas.</p>
