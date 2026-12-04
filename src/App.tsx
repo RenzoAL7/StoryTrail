@@ -188,8 +188,22 @@ export function App() {
   if (isEditor || section === 'qr' || section === 'q' || section === 'actividad' || section === 'perfil' || section === 'moderador') defaultSize = 'full';
   const mobilePinAdjustment = mobileLayout && adjustingPin;
   const size = mobilePinAdjustment ? 'peek' : sizeOverride ?? defaultSize;
-  // Matches the sheet heights in styles.css (peek 124px, half 58dvh).
-  const bottomInset = size === 'peek' ? 124 : size === 'half' ? Math.round(window.innerHeight * 0.58) : 0;
+  // Matches the sheet heights in styles.css (peek 148px, half 58dvh).
+  const bottomInset = size === 'peek' ? 148 : size === 'half' ? Math.round(window.innerHeight * 0.58) : 0;
+  const shrink = () => { if (size !== 'peek') setSizeOverride(size === 'full' ? 'half' : 'peek'); };
+  const grow = () => { if (size !== 'full') setSizeOverride(size === 'peek' ? 'half' : 'full'); };
+  // Swipe on the sheet's top strip: drag down to lower it, up to raise it.
+  const dragStart = useRef<number | null>(null);
+  const dragged = useRef(false);
+  const onSheetPointerDown = (e: React.PointerEvent) => { dragStart.current = e.clientY; };
+  const onSheetPointerUp = (e: React.PointerEvent) => {
+    if (dragStart.current === null) return;
+    const dy = e.clientY - dragStart.current;
+    dragStart.current = null;
+    dragged.current = Math.abs(dy) > 40;
+    if (dy > 40) { if (dy > 260 && size === 'full') setSizeOverride('peek'); else shrink(); }
+    else if (dy < -40) { if (dy < -260 && size === 'peek') setSizeOverride('full'); else grow(); }
+  };
 
   const unread = state.activity.filter((a) => !a.read).length;
   const rolePill = creating || isEditor ? 'Escribiendo' : 'Leyendo';
@@ -299,24 +313,35 @@ export function App() {
         </div>
       </main>
 
+      {mobileLayout && size === 'full' && !mobilePinAdjustment && (
+        <button className="sheet-scrim" aria-label="Bajar panel y ver el mapa" onClick={shrink} />
+      )}
+
       <aside className="side" data-size={size}>
         {!mobilePinAdjustment && (
-          <div className="sheet-controls" role="group" aria-label="Tamaño del panel">
-            <button
-              className="handle"
-              aria-label="Reducir panel"
-              aria-disabled={size === 'peek'}
-              onClick={() => { if (size !== 'peek') setSizeOverride(size === 'full' ? 'half' : 'peek'); }}
-            >
+          <div
+            className="sheet-controls"
+            role="group"
+            aria-label="Tamaño del panel"
+            onPointerDown={onSheetPointerDown}
+            onPointerUp={onSheetPointerUp}
+            onPointerCancel={() => { dragStart.current = null; }}
+            onClickCapture={(e) => {
+              // A swipe already resized the sheet; don't let the button's click resize it again.
+              if (dragged.current) { e.stopPropagation(); e.preventDefault(); dragged.current = false; }
+            }}
+          >
+            <button className="handle" aria-label="Reducir panel" aria-disabled={size === 'peek'} onClick={shrink}>
               <ChevronDown size={18} aria-hidden="true" />
             </button>
-            <span className="handle__bar" aria-hidden="true" />
             <button
-              className="handle"
-              aria-label="Expandir panel"
-              aria-disabled={size === 'full'}
-              onClick={() => { if (size !== 'full') setSizeOverride(size === 'peek' ? 'half' : 'full'); }}
+              className="handle handle--grip"
+              aria-label={size === 'peek' ? 'Expandir panel' : 'Bajar panel'}
+              onClick={() => (size === 'peek' ? grow() : shrink())}
             >
+              <span className="handle__bar" aria-hidden="true" />
+            </button>
+            <button className="handle" aria-label="Expandir panel" aria-disabled={size === 'full'} onClick={grow}>
               <ChevronUp size={18} aria-hidden="true" />
             </button>
           </div>
