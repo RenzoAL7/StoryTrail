@@ -48,6 +48,8 @@ El prototipo se publica en <https://storytrail.renzoaguilar.dev>, en el clúster
 2. El job `promote` copia `deploy/k3s` a `apps/storytrail` en K3s-Cortex, fija el digest de la imagen y hace un commit directo en `main`.
 3. Argo CD (Application `storytrail-prod`) aplica ese commit. Para revertir, revierte ese commit en K3s-Cortex.
 
+La V1 (tag `v1-estimulo`, la que se usó como estímulo) sigue disponible en <https://storytrail.renzoaguilar.dev/v1/>. La imagen la construye desde ese commit y la sirve en `/v1/`. Guarda sus datos en otra clave de `localStorage` (`storytrail.v1-estimulo`), así no se mezclan con los de la V2.
+
 El job necesita el secreto `CORTEX_REPO_TOKEN` en este repositorio. Cloudflare termina HTTPS (modo SSL **Flexible**) y llega al Ingress `storytrail-dominio` por HTTP.
 
 ## Escenarios para pruebas de usabilidad
